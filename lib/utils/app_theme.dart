@@ -1,17 +1,5 @@
 import 'package:flutter/material.dart';
 
-extension ColorSchemeValues on Color {
-  Color withValues({int? alpha, int? red, int? green, int? blue}) {
-    int componentFromDouble(double v) => (v * 255.0).round() & 0xff;
-
-    final int currA = alpha ?? componentFromDouble(a);
-    final int currR = red ?? componentFromDouble(r);
-    final int currG = green ?? componentFromDouble(g);
-    final int currB = blue ?? componentFromDouble(b);
-    return Color.fromARGB(currA, currR, currG, currB);
-  }
-}
-
 class AppTheme {
   static const Color _lightSeedColor = Color(0xFF0069C0);
   static const Color _darkSeedColor = Color(0xFF0069C0);
@@ -65,7 +53,9 @@ class AppTheme {
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(16.0),
+            borderRadius: BorderRadius.circular(
+              12.0,
+            ), // Changed to 12.0 for consistency with cards
           ),
           padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 24),
         ),
@@ -89,9 +79,13 @@ class AppTheme {
       }),
       trackColor: WidgetStateProperty.resolveWith((states) {
         if (states.contains(WidgetState.selected)) {
-          return cs.primaryContainer.withValues(alpha: 0x80);
+          return cs.primaryContainer.withOpacity(
+            0.5,
+          ); // Use withOpacity for consistency
         }
-        return cs.onSurface.withValues(alpha: 0x20);
+        return cs.onSurface.withOpacity(
+          0.12,
+        ); // Use withOpacity for consistency
       }),
     );
   }

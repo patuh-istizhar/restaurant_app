@@ -15,7 +15,6 @@ class RestaurantCard extends StatelessWidget {
     final TextTheme textTheme = Theme.of(context).textTheme;
 
     return Card(
-      elevation: 2.0,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12.0)),
       child: InkWell(
         borderRadius: BorderRadius.circular(12.0),

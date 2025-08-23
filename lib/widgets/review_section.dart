@@ -1,5 +1,7 @@
+// review_section.dart (use withOpacity instead of withValues; standardize padding to 16.0 for no-reviews card)
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+
 import '../data/models/restaurant_detail.dart';
 import '../providers/restaurant_provider.dart';
 import '../providers/review_provider.dart';
@@ -27,16 +29,16 @@ class ReviewSection extends StatelessWidget {
         if (restaurant.customerReviews.isEmpty)
           Card(
             child: Padding(
-              padding: const EdgeInsets.all(24.0),
+              padding: const EdgeInsets.all(
+                16.0,
+              ), // Standardized to 16.0 for consistency
               child: Center(
                 child: Column(
                   children: [
                     Icon(
                       Icons.rate_review_outlined,
                       size: 48.0,
-                      color: colorScheme.onSurfaceVariant.withValues(
-                        alpha: 0.5,
-                      ),
+                      color: colorScheme.onSurfaceVariant.withOpacity(0.5),
                     ),
                     const SizedBox(height: 8.0),
                     Text(
@@ -49,9 +51,7 @@ class ReviewSection extends StatelessWidget {
                     Text(
                       'Jadilah yang pertama memberikan review!',
                       style: textTheme.bodySmall?.copyWith(
-                        color: colorScheme.onSurfaceVariant.withValues(
-                          alpha: 0.7,
-                        ),
+                        color: colorScheme.onSurfaceVariant.withOpacity(0.7),
                       ),
                     ),
                   ],
@@ -312,13 +312,9 @@ class _ReviewListItem extends StatelessWidget {
               width: double.infinity,
               padding: const EdgeInsets.all(16.0),
               decoration: BoxDecoration(
-                color: colorScheme.surfaceContainerHighest.withValues(
-                  alpha: 0.3,
-                ),
+                color: colorScheme.surfaceContainerHighest.withOpacity(0.3),
                 borderRadius: BorderRadius.circular(12.0),
-                border: Border.all(
-                  color: colorScheme.outline.withValues(alpha: 0.2),
-                ),
+                border: Border.all(color: colorScheme.outline.withOpacity(0.2)),
               ),
               child: Text(
                 review.review,
