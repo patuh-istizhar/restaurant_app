@@ -1,73 +1,98 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
+
+extension ColorSchemeValues on Color {
+  Color withValues({int? alpha, int? red, int? green, int? blue}) {
+    int componentFromDouble(double v) => (v * 255.0).round() & 0xff;
+
+    final int currA = alpha ?? componentFromDouble(a);
+    final int currR = red ?? componentFromDouble(r);
+    final int currG = green ?? componentFromDouble(g);
+    final int currB = blue ?? componentFromDouble(b);
+    return Color.fromARGB(currA, currR, currG, currB);
+  }
+}
 
 class AppTheme {
-  static const Color _seedColor = Color(0xFFEC407A);
+  static const Color _lightSeedColor = Color(0xFF0069C0);
+  static const Color _darkSeedColor = Color(0xFF0069C0);
 
-  static ThemeData themeFromScheme(ColorScheme scheme) {
-    final base = ThemeData(
+  static ColorScheme defaultLightScheme() {
+    return ColorScheme.fromSeed(
+      seedColor: _lightSeedColor,
+      brightness: Brightness.light,
+    );
+  }
+
+  static ColorScheme defaultDarkScheme() {
+    return ColorScheme.fromSeed(
+      seedColor: _darkSeedColor,
+      brightness: Brightness.dark,
+    );
+  }
+
+  static ThemeData themeFromScheme(ColorScheme colorScheme) {
+    final baseTheme = ThemeData.from(
+      colorScheme: colorScheme,
       useMaterial3: true,
-      colorScheme: scheme,
-      textTheme: GoogleFonts.poppinsTextTheme(),
     );
 
-    return base.copyWith(
-      appBarTheme: base.appBarTheme.copyWith(
-        centerTitle: true,
+    return baseTheme.copyWith(
+      cardTheme: baseTheme.cardTheme.copyWith(
+        elevation: 1.0,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(12.0),
+        ),
+      ),
+      appBarTheme: baseTheme.appBarTheme.copyWith(
+        backgroundColor: colorScheme.surfaceContainer,
+        foregroundColor: colorScheme.onSurface,
         elevation: 0,
-        scrolledUnderElevation: 1,
-        titleTextStyle: GoogleFonts.poppins(
-          fontSize: 20,
-          fontWeight: FontWeight.w600,
-          color: base.colorScheme.onPrimary,
-        ),
       ),
-      cardTheme: const CardThemeData(
-        elevation: 1,
-        margin: EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-      ),
-      elevatedButtonTheme: ElevatedButtonThemeData(
-        style: ElevatedButton.styleFrom(
-          elevation: 1,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(20),
-          ),
-          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
-          textStyle: GoogleFonts.poppins(
-            fontSize: 16,
-            fontWeight: FontWeight.w500,
-          ),
-        ),
+      navigationBarTheme: baseTheme.navigationBarTheme.copyWith(
+        backgroundColor: colorScheme.surfaceContainer,
+        indicatorColor: colorScheme.secondaryContainer,
+        labelTextStyle: WidgetStateProperty.resolveWith((states) {
+          if (states.contains(WidgetState.selected)) {
+            return TextStyle(
+              fontSize: 12,
+              color: colorScheme.onSecondaryContainer,
+              fontWeight: FontWeight.bold,
+            );
+          }
+          return TextStyle(fontSize: 12, color: colorScheme.onSurfaceVariant);
+        }),
       ),
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(20),
+            borderRadius: BorderRadius.circular(16.0),
           ),
-          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
-          textStyle: GoogleFonts.poppins(
-            fontSize: 16,
-            fontWeight: FontWeight.w500,
-          ),
+          padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 24),
         ),
       ),
-      chipTheme: ChipThemeData(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        labelPadding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-        labelStyle: GoogleFonts.poppins(),
-      ),
-      dividerTheme: DividerThemeData(
-        thickness: 1,
-        space: 1,
-        color: scheme.onSurface.withValues(alpha: 0.12),
-      ),
+      // Centralized switch theme so toggles (e.g. Pengingat Harian) are
+      // consistent between light and dark modes and driven by the
+      // provided ColorScheme.
+      switchTheme: _switchThemeFromScheme(colorScheme),
     );
   }
 
-  static ColorScheme defaultLightScheme() =>
-      ColorScheme.fromSeed(seedColor: _seedColor, brightness: Brightness.light);
-
-  static ColorScheme defaultDarkScheme() =>
-      ColorScheme.fromSeed(seedColor: _seedColor, brightness: Brightness.dark);
+  // Build a SwitchThemeData from a ColorScheme so switch thumb and track
+  // colors are consistent and easy to adjust in one place.
+  static SwitchThemeData _switchThemeFromScheme(ColorScheme cs) {
+    return SwitchThemeData(
+      thumbColor: WidgetStateProperty.resolveWith((states) {
+        if (states.contains(WidgetState.selected)) {
+          return cs.primary;
+        }
+        return cs.surface;
+      }),
+      trackColor: WidgetStateProperty.resolveWith((states) {
+        if (states.contains(WidgetState.selected)) {
+          return cs.primaryContainer.withValues(alpha: 0x80);
+        }
+        return cs.onSurface.withValues(alpha: 0x20);
+      }),
+    );
+  }
 }

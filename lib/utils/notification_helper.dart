@@ -36,14 +36,11 @@ class NotificationHelper {
 
     await _flutterLocalNotificationsPlugin.initialize(
       initializationSettings,
-      onDidReceiveNotificationResponse: (NotificationResponse response) {
-        // Handle notification tap
-      },
+      onDidReceiveNotificationResponse: (NotificationResponse response) {},
     );
 
     await _requestPermissions();
 
-    // Initialize WorkManager (only on non-web platforms)
     if (!PlatformUtils.isWeb) {
       await Workmanager().initialize(callbackDispatcher);
     }
@@ -78,7 +75,6 @@ class NotificationHelper {
 
   static Future<void> showDailyReminderNotification() async {
     try {
-      // Get random restaurant from API
       final apiService = ApiService();
       final restaurants = await apiService.getRestaurants();
 
@@ -102,7 +98,6 @@ class NotificationHelper {
         );
       }
     } catch (e) {
-      // Fallback notification if API fails
       await _showNotification(
         id: 1,
         title: 'Waktunya Makan Siang! 🍽️',
@@ -112,15 +107,20 @@ class NotificationHelper {
   }
 
   static Future<void> scheduleDailyReminder() async {
-    // Cancel existing notifications
+    if (PlatformUtils.isWeb) {
+      debugPrint('scheduleDailyReminder: skipped on web');
+      return;
+    }
+
     await cancelDailyReminder();
 
-    // Schedule using both WorkManager and local notifications for reliability
     await _scheduleWithWorkManager();
     await _scheduleWithLocalNotifications();
   }
 
   static Future<void> _scheduleWithWorkManager() async {
+    if (PlatformUtils.isWeb) return;
+
     await Workmanager().registerPeriodicTask(
       _workManagerTask,
       _workManagerTask,
@@ -131,6 +131,8 @@ class NotificationHelper {
   }
 
   static Future<void> _scheduleWithLocalNotifications() async {
+    if (PlatformUtils.isWeb) return;
+
     await _flutterLocalNotificationsPlugin.zonedSchedule(
       1,
       'Waktunya Makan Siang! 🍽️',
@@ -235,16 +237,31 @@ class NotificationHelper {
   }
 
   static Future<void> cancelDailyReminder() async {
+    if (PlatformUtils.isWeb) {
+      debugPrint('cancelDailyReminder: skipped on web');
+      return;
+    }
+
     await _flutterLocalNotificationsPlugin.cancel(1);
     await Workmanager().cancelByUniqueName(_workManagerTask);
   }
 
   static Future<void> cancelAllNotifications() async {
+    if (PlatformUtils.isWeb) {
+      debugPrint('cancelAllNotifications: skipped on web');
+      return;
+    }
+
     await _flutterLocalNotificationsPlugin.cancelAll();
     await Workmanager().cancelAll();
   }
 
   static Future<void> showInstantTestNotification() async {
+    if (PlatformUtils.isWeb) {
+      debugPrint('showInstantTestNotification: skipped on web');
+      return;
+    }
+
     await _showNotification(
       id: 999,
       title: 'Test Notifikasi 🔔',
@@ -253,7 +270,6 @@ class NotificationHelper {
   }
 }
 
-// WorkManager callback dispatcher
 @pragma('vm:entry-point')
 void callbackDispatcher() {
   Workmanager().executeTask((task, inputData) async {

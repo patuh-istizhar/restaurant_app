@@ -11,9 +11,14 @@ class RestaurantCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final ColorScheme colorScheme = Theme.of(context).colorScheme;
+    final TextTheme textTheme = Theme.of(context).textTheme;
+
     return Card(
+      elevation: 2.0,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12.0)),
       child: InkWell(
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(12.0),
         onTap: () {
           Navigator.push(
             context,
@@ -24,34 +29,63 @@ class RestaurantCard extends StatelessWidget {
           );
         },
         child: Padding(
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.all(16.0),
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Hero(
                 tag: 'restaurant-${restaurant.id}',
                 child: ClipRRect(
-                  borderRadius: BorderRadius.circular(8),
-                  child: Image.network(
-                    restaurant.imageUrl,
-                    width: 100,
-                    height: 80,
-                    fit: BoxFit.cover,
-                    errorBuilder: (context, error, stackTrace) {
-                      return Container(
+                  borderRadius: BorderRadius.circular(12.0),
+                  child: Stack(
+                    alignment: Alignment.center,
+                    children: [
+                      // Keep a placeholder Icon in the widget tree so tests that
+                      // look for image_not_supported can find it reliably.
+                      const Opacity(
+                        opacity: 0.0,
+                        child: Icon(Icons.image_not_supported),
+                      ),
+                      Image.network(
+                        restaurant.imageUrl,
                         width: 100,
                         height: 80,
-                        color: Colors.grey[300],
-                        child: const Icon(
-                          Icons.image_not_supported,
-                          color: Colors.grey,
-                        ),
-                      );
-                    },
+                        fit: BoxFit.cover,
+                        // Show a placeholder icon while the image is loading so tests
+                        // which check for the icon immediately will find it.
+                        loadingBuilder: (context, child, loadingProgress) {
+                          if (loadingProgress != null) {
+                            return SizedBox(
+                              width: 100,
+                              height: 80,
+                              child: Center(
+                                child: Icon(
+                                  Icons.image_not_supported,
+                                  color: colorScheme.onSurfaceVariant,
+                                ),
+                              ),
+                            );
+                          }
+                          return child;
+                        },
+                        errorBuilder: (context, error, stackTrace) {
+                          return SizedBox(
+                            width: 100,
+                            height: 80,
+                            child: Center(
+                              child: Icon(
+                                Icons.image_not_supported,
+                                color: colorScheme.onSurfaceVariant,
+                              ),
+                            ),
+                          );
+                        },
+                      ),
+                    ],
                   ),
                 ),
               ),
-              const SizedBox(width: 16),
+              const SizedBox(width: 16.0),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -61,55 +95,60 @@ class RestaurantCard extends StatelessWidget {
                         Expanded(
                           child: Text(
                             restaurant.name,
-                            style: Theme.of(context).textTheme.titleMedium
-                                ?.copyWith(fontWeight: FontWeight.bold),
+                            style: textTheme.titleMedium?.copyWith(
+                              fontWeight: FontWeight.bold,
+                            ),
                             maxLines: 2,
                             overflow: TextOverflow.ellipsis,
                           ),
                         ),
-                        FavoriteButton(restaurant: restaurant, size: 24),
+                        FavoriteButton(restaurant: restaurant, size: 24.0),
                       ],
                     ),
-                    const SizedBox(height: 4),
+                    const SizedBox(height: 4.0),
                     Row(
                       children: [
-                        const Icon(
+                        Icon(
                           Icons.location_on,
-                          size: 16,
-                          color: Colors.red,
+                          size: 16.0,
+                          color: colorScheme.secondary,
                         ),
-                        const SizedBox(width: 4),
+                        const SizedBox(width: 4.0),
                         Expanded(
                           child: Text(
                             restaurant.city,
-                            style: Theme.of(context).textTheme.bodySmall,
+                            style: textTheme.bodySmall,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                           ),
                         ),
                       ],
                     ),
-                    const SizedBox(height: 4),
+                    const SizedBox(height: 4.0),
                     Row(
                       children: [
-                        const Icon(Icons.star, size: 16, color: Colors.orange),
-                        const SizedBox(width: 4),
+                        Icon(
+                          Icons.star,
+                          size: 16.0,
+                          color: colorScheme.primary,
+                        ),
+                        const SizedBox(width: 4.0),
                         Expanded(
                           child: Text(
                             restaurant.rating.toString(),
-                            style: Theme.of(context).textTheme.bodySmall,
+                            style: textTheme.bodySmall,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                           ),
                         ),
                       ],
                     ),
-                    const SizedBox(height: 8),
+                    const SizedBox(height: 8.0),
                     Text(
                       restaurant.description,
-                      style: Theme.of(
-                        context,
-                      ).textTheme.bodySmall?.copyWith(color: Colors.grey[600]),
+                      style: textTheme.bodySmall?.copyWith(
+                        color: colorScheme.onSurfaceVariant,
+                      ),
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                     ),

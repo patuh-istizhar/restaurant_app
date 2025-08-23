@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+
+import '../data/models/restaurant.dart';
 import '../providers/search_provider.dart';
-import '../widgets/restaurant_card.dart';
 import '../widgets/custom_error_widget.dart';
+import '../widgets/restaurant_card.dart';
 
 class SearchScreen extends StatefulWidget {
   const SearchScreen({super.key});
@@ -20,106 +22,126 @@ class _SearchScreenState extends State<SearchScreen> {
     super.dispose();
   }
 
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: const Text('Cari Restoran')),
-      body: Column(
+  Widget _buildInitialView(BuildContext context) {
+    final theme = Theme.of(context);
+    return Center(
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Padding(
-            padding: const EdgeInsets.all(16),
-            child: TextField(
-              controller: _searchController,
-              decoration: InputDecoration(
-                hintText: 'Cari restoran...',
-                prefixIcon: const Icon(Icons.search),
-                suffixIcon: IconButton(
-                  icon: const Icon(Icons.clear),
-                  onPressed: () {
-                    _searchController.clear();
-                    context.read<SearchProvider>().clear();
-                  },
-                ),
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                filled: true,
-                fillColor: Theme.of(context).colorScheme.surface,
-              ),
-              onChanged: (query) {
-                context.read<SearchProvider>().searchRestaurants(query);
-              },
-            ),
+          Icon(
+            Icons.search_rounded,
+            size: 80.0,
+            color: theme.colorScheme.onSurface.withValues(alpha: 0.5),
           ),
-          Expanded(
-            child: Consumer<SearchProvider>(
-              builder: (context, provider, child) {
-                final state = provider.state;
-
-                return switch (state) {
-                  SearchInitial() => Center(
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Icon(Icons.search, size: 64, color: Colors.grey[400]),
-                        const SizedBox(height: 16),
-                        Text(
-                          'Mulai cari restoran favoritmu',
-                          style: TextStyle(
-                            fontSize: 16,
-                            color: Colors.grey[600],
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  SearchLoading() => const Center(
-                    child: CircularProgressIndicator(),
-                  ),
-                  SearchSuccess(restaurants: final restaurants) =>
-                    ListView.builder(
-                      itemCount: restaurants.length,
-                      itemBuilder: (context, index) {
-                        return RestaurantCard(restaurant: restaurants[index]);
-                      },
-                    ),
-                  SearchEmpty() => Center(
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Icon(
-                          Icons.restaurant_outlined,
-                          size: 64,
-                          color: Colors.grey[400],
-                        ),
-                        const SizedBox(height: 16),
-                        Text(
-                          'Restoran tidak ditemukan',
-                          style: TextStyle(
-                            fontSize: 16,
-                            color: Colors.grey[600],
-                          ),
-                        ),
-                        const SizedBox(height: 8),
-                        Text(
-                          'Coba dengan kata kunci yang berbeda',
-                          style: TextStyle(
-                            fontSize: 14,
-                            color: Colors.grey[500],
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  SearchError(message: final message) => CustomErrorWidget(
-                    message: message,
-                    onRetry: () => provider.searchRestaurants(provider.query),
-                  ),
-                };
-              },
+          const SizedBox(height: 16.0),
+          Text(
+            'Cari restoran favoritmu!',
+            style: theme.textTheme.titleMedium?.copyWith(
+              color: theme.colorScheme.onSurface.withValues(alpha: 0.7),
             ),
           ),
         ],
+      ),
+    );
+  }
+
+  Widget _buildLoadingIndicator() {
+    return const Center(child: CircularProgressIndicator());
+  }
+
+  Widget _buildSearchResults(List<Restaurant> restaurants) {
+    return ListView.builder(
+      itemCount: restaurants.length,
+      itemBuilder: (context, index) {
+        return RestaurantCard(restaurant: restaurants[index]);
+      },
+    );
+  }
+
+  Widget _buildErrorView(
+    String message,
+    SearchProvider provider,
+    String currentQuery,
+  ) {
+    return CustomErrorWidget(
+      message: message,
+      onRetry: () => provider.searchRestaurants(currentQuery),
+    );
+  }
+
+  Widget _buildEmptyView(BuildContext context) {
+    final theme = Theme.of(context);
+    return Center(
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Icon(
+            Icons.search_off_rounded,
+            size: 80.0,
+            color: theme.colorScheme.onSurface.withValues(alpha: 0.5),
+          ),
+          const SizedBox(height: 16.0),
+          Text(
+            'Restoran tidak ditemukan',
+            style: theme.textTheme.titleMedium?.copyWith(
+              color: theme.colorScheme.onSurface.withValues(alpha: 0.7),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: TextField(
+          controller: _searchController,
+          autofocus: true,
+          decoration: InputDecoration(
+            hintText: 'Cari berdasarkan nama atau menu...',
+            border: InputBorder.none,
+            suffixIcon: _searchController.text.isNotEmpty
+                ? IconButton(
+                    icon: const Icon(Icons.clear),
+                    onPressed: () {
+                      _searchController.clear();
+                      context.read<SearchProvider>().clear();
+                      setState(() {});
+                    },
+                  )
+                : null,
+          ),
+          onChanged: (query) {
+            context.read<SearchProvider>().searchRestaurants(query);
+            setState(() {});
+          },
+          onSubmitted: (query) {
+            context.read<SearchProvider>().searchRestaurants(query);
+          },
+        ),
+        automaticallyImplyLeading: false,
+      ),
+      body: Consumer<SearchProvider>(
+        builder: (context, provider, child) {
+          final state = provider.state;
+          final currentQuery = provider.query;
+
+          return switch (state) {
+            SearchInitial() => _buildInitialView(context),
+            SearchLoading() => _buildLoadingIndicator(),
+            SearchSuccess(restaurants: final restaurants) =>
+              _buildSearchResults(restaurants),
+            SearchError(message: final message) => _buildErrorView(
+              message,
+              provider,
+              currentQuery,
+            ),
+            SearchEmpty() => _buildEmptyView(context),
+            // removed unreachable default case
+          };
+        },
       ),
     );
   }

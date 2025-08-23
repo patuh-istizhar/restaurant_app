@@ -39,7 +39,8 @@ class RestaurantDetailError extends RestaurantDetailState {
 class RestaurantProvider with ChangeNotifier {
   final ApiService _apiService;
 
-  RestaurantProvider({ApiService? apiService}) : _apiService = apiService ?? ApiService();
+  RestaurantProvider({ApiService? apiService})
+    : _apiService = apiService ?? ApiService();
 
   RestaurantState _state = RestaurantInitial();
   RestaurantState get state => _state;
@@ -73,23 +74,28 @@ class RestaurantProvider with ChangeNotifier {
     notifyListeners();
   }
 
-  Future<bool> addReview(String id, String name, String review) async {
-    try {
-      final success = await _apiService.addReview(id, name, review);
-      if (success) {
-        await fetchRestaurantDetail(id);
-      }
-      return success;
-    } catch (e) {
-      return false;
-    }
-  }
-
   void retry() {
     fetchRestaurants();
   }
 
   void retryDetail(String id) {
     fetchRestaurantDetail(id);
+  }
+
+  Future<bool> addReview(
+    String restaurantId,
+    String name,
+    String review,
+  ) async {
+    try {
+      final success = await _apiService.addReview(restaurantId, name, review);
+      if (success) {
+        await fetchRestaurantDetail(restaurantId);
+        return true;
+      }
+      return false;
+    } catch (_) {
+      return false;
+    }
   }
 }

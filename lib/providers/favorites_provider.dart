@@ -20,32 +20,36 @@ class FavoritesProvider with ChangeNotifier {
   var _message = '';
   String get message => _message;
 
+  bool _hasError = false;
+  bool get hasError => _hasError;
+
   static Future<FavoritesProvider> createDefault() async {
-    // On web, prefer SharedPreferences (simple JSON). On other platforms, use DatabaseHelper.
     if (kIsWeb) {
       final prefs = await SharedPreferences.getInstance();
       return FavoritesProvider(PrefsFavoritesStorage(prefs));
     }
 
-    // Keep existing DatabaseHelper behaviour for native platforms.
     return FavoritesProvider(_DatabaseHelperAdapter(DatabaseHelper.instance));
   }
 
-  /// Synchronous default instance (uses DatabaseHelper adapter). Use when
-  /// you cannot await asynchronous initialization.
   static FavoritesProvider defaultSync() {
     return FavoritesProvider(_DatabaseHelperAdapter(DatabaseHelper.instance));
   }
 
   Future<void> loadFavorites() async {
     _isLoading = true;
+    _hasError = false;
+    _message = '';
     notifyListeners();
 
     try {
       _favorites = await storage.getFavorites();
-      _message = _favorites.isEmpty ? 'Belum ada restoran favorit' : '';
+      if (_favorites.isEmpty) {
+        _message = 'Belum ada restoran favorit';
+      }
     } catch (e) {
-      _message = 'Gagal memuat data favorit';
+      _message = 'Gagal memuat data favorit: ${e.toString()}';
+      _hasError = true;
     } finally {
       _isLoading = false;
       notifyListeners();
@@ -57,10 +61,12 @@ class FavoritesProvider with ChangeNotifier {
       await storage.insertFavorite(restaurant);
       _favorites.add(restaurant);
       _message = '${restaurant.name} ditambahkan ke favorit';
+      _hasError = false;
       notifyListeners();
       return true;
     } catch (e) {
-      _message = 'Gagal menambahkan ke favorit';
+      _message = 'Gagal menambahkan ke favorit: ${e.toString()}';
+      _hasError = true;
       notifyListeners();
       return false;
     }
@@ -70,24 +76,32 @@ class FavoritesProvider with ChangeNotifier {
     try {
       final deleted = await storage.deleteFavorite(restaurantId);
       if (!deleted) {
-        _message = 'Gagal menghapus dari favorit';
+        _message = 'Gagal menghapus dari favorit: Tidak ditemukan';
+        _hasError = true;
         notifyListeners();
         return false;
       }
       final restaurant = _favorites.firstWhere((r) => r.id == restaurantId);
       _favorites.removeWhere((r) => r.id == restaurantId);
       _message = '${restaurant.name} dihapus dari favorit';
+      _hasError = false;
       notifyListeners();
       return true;
     } catch (e) {
-      _message = 'Gagal menghapus dari favorit';
+      _message = 'Gagal menghapus dari favorit: ${e.toString()}';
+      _hasError = true;
       notifyListeners();
       return false;
     }
   }
 
   Future<bool> isFavorite(String restaurantId) async {
-    return await storage.isFavorite(restaurantId);
+    try {
+      return await storage.isFavorite(restaurantId);
+    } catch (e) {
+      if (kDebugMode) debugPrint('Error checking favorite status: $e');
+      return false;
+    }
   }
 
   bool isFavoriteSync(String restaurantId) {
@@ -96,11 +110,11 @@ class FavoritesProvider with ChangeNotifier {
 
   void clearMessage() {
     _message = '';
+    _hasError = false;
     notifyListeners();
   }
 }
 
-// Adapter to keep using DatabaseHelper without changing its API
 class _DatabaseHelperAdapter implements FavoritesStorage {
   final DatabaseHelper helper;
 

@@ -6,6 +6,255 @@ import '../providers/settings_provider.dart';
 import '../providers/theme_provider.dart';
 import '../utils/notification_helper.dart';
 
+// --- New Section Widgets ---
+
+class _AppearanceSettingsSection extends StatelessWidget {
+  const _AppearanceSettingsSection();
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _SettingsScreenState._buildSectionHeader(context, 'Tampilan'),
+        Consumer<ThemeProvider>(
+          builder: (context, themeProvider, child) {
+            return _SettingsScreenState._buildSettingTile(
+              context,
+              icon: themeProvider.isDarkMode
+                  ? Icons.dark_mode
+                  : Icons.light_mode,
+              title: 'Tema Gelap',
+              subtitle: themeProvider.isDarkMode ? 'Aktif' : 'Nonaktif',
+              trailing: Switch(
+                value: themeProvider.isDarkMode,
+                onChanged: (value) {
+                  themeProvider.toggleTheme();
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      content: Text(
+                        value
+                            ? 'Tema gelap diaktifkan'
+                            : 'Tema terang diaktifkan',
+                      ),
+                      behavior: SnackBarBehavior.floating,
+                      duration: const Duration(seconds: 2),
+                    ),
+                  );
+                },
+              ),
+            );
+          },
+        ),
+      ],
+    );
+  }
+}
+
+class _NotificationSettingsSection extends StatelessWidget {
+  const _NotificationSettingsSection();
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _SettingsScreenState._buildSectionHeader(context, 'Notifikasi'),
+        Consumer<SettingsProvider>(
+          builder: (context, settingsProvider, child) {
+            return _SettingsScreenState._buildSettingTile(
+              context,
+              icon: settingsProvider.isDailyReminderEnabled
+                  ? Icons.notifications_active
+                  : Icons.notifications_off,
+              title: 'Pengingat Harian',
+                      _SettingsScreenState._buildSectionHeader(context, 'Notifikasi'),
+            
+                      // Daily reminder toggle
+                  ? 'Aktif - 11:00 AM setiap hari'
+                  : 'Nonaktif',
+              trailing: settingsProvider.isLoading
+                  ? const SizedBox(
+                      // Updated
+                      height: 20.0,
+                      width: 20.0,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : Switch(
+                      value: settingsProvider.isDailyReminderEnabled,
+                      onChanged: (value) async {
+                        final messenger = ScaffoldMessenger.of(context);
+                        await settingsProvider.setDailyReminder(value);
+
+                        if (!context.mounted) return;
+                        messenger.showSnackBar(
+                          SnackBar(
+                            content: Text(
+                                      value
+                                          ? 'Pengingat harian telah diaktifkan'
+                                      // Capture messenger and theme values before awaiting
+                                      final messenger = ScaffoldMessenger.of(context);
+                                      final primaryColor = Theme.of(context).colorScheme.primary;
+                                      final secondaryColor = Theme.of(context).colorScheme.secondary;
+
+                                      await settingsProvider.setDailyReminder(value);
+
+                                      if (!context.mounted) return;
+                                      messenger.showSnackBar(
+                                        SnackBar(
+                                          content: Text(value
+                                              ? 'Pengingat harian telah diaktifkan'
+                                              : 'Pengingat harian telah dinonaktifkan'),
+                                          backgroundColor: value ? primaryColor : secondaryColor,
+                                          behavior: SnackBarBehavior.floating,
+                                        ),
+                                      );
+                        return const SizedBox.shrink();
+                      }
+                    }
+
+            
+                      // Test notification action (visible when enabled or in debug)
+                      // Test notification tile (shown when reminder enabled or in debug)
+                    return _SettingsScreenState._buildSettingTile(
+                      context,
+                      icon: Icons.notification_important,
+                      title: 'Test Notifikasi',
+                      subtitle: 'Kirim notifikasi test sekarang',
+                      onTap: () async {
+                        final messenger = ScaffoldMessenger.of(context);
+                        // Ensure NotificationHelper is correctly imported and initialized if needed
+                        await NotificationHelper.showInstantTestNotification();
+                        if (!context.mounted) return;
+                        messenger.showSnackBar(
+                          SnackBar(
+                            content: const Text('Notifikasi test telah dikirim!'),
+                            backgroundColor: Theme.of(context).colorScheme.primary,
+                            behavior: SnackBarBehavior.floating,
+                          ),
+                        );
+                      },
+                    );
+                  },
+                ),
+                          ),
+                        );
+                      },
+                    ),
+            );
+          },
+        ),
+        Consumer<SettingsProvider>(
+          builder: (context, settingsProvider, child) {
+            if (!settingsProvider.isDailyReminderEnabled && !kDebugMode) {
+              if (!settingsProvider.isDailyReminderEnabled) {
+                return const SizedBox.shrink();
+              }
+            }
+
+            return _SettingsScreenState._buildSettingTile(
+              context,
+              icon: Icons.notification_important,
+              title: 'Test Notifikasi',
+              subtitle: 'Kirim notifikasi test sekarang',
+              onTap: () async {
+                final messenger = ScaffoldMessenger.of(context);
+                // Ensure NotificationHelper is correctly imported and initialized if needed
+                await NotificationHelper.showInstantTestNotification();
+                if (!context.mounted) return;
+                messenger.showSnackBar(
+                  SnackBar(
+                    content: const Text('Notifikasi test telah dikirim!'),
+                    backgroundColor: Theme.of(context).colorScheme.primary,
+                    behavior: SnackBarBehavior.floating,
+                  ),
+                );
+              },
+            );
+          },
+        ),
+      ],
+    );
+  }
+}
+
+class _AboutSettingsSection extends StatelessWidget {
+  final Function(BuildContext) showAboutDialog;
+  final Function(BuildContext) showRatingDialog;
+  final Function(BuildContext) showHelpDialog;
+  final Function(BuildContext) showPrivacyDialog;
+
+  const _AboutSettingsSection({
+    required this.showAboutDialog,
+    required this.showRatingDialog,
+    required this.showHelpDialog,
+    required this.showPrivacyDialog,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _SettingsScreenState._buildSectionHeader(context, 'Tentang'),
+        _SettingsScreenState._buildSettingTile(
+          context,
+          icon: Icons.info_outline,
+          title: 'Versi Aplikasi',
+          subtitle: '1.0.0',
+          onTap: () => showAboutDialog(context),
+        ),
+        _SettingsScreenState._buildSettingTile(
+          context,
+          icon: Icons.star_outline,
+          title: 'Beri Rating',
+          subtitle: 'Bantu kami dengan memberikan rating',
+          onTap: () => showRatingDialog(context),
+        ),
+        _SettingsScreenState._buildSettingTile(
+          context,
+          icon: Icons.help_outline,
+          title: 'Bantuan',
+          subtitle: 'FAQ dan panduan penggunaan',
+          onTap: () => showHelpDialog(context),
+        ),
+        _SettingsScreenState._buildSettingTile(
+          context,
+          icon: Icons.privacy_tip_outlined,
+          title: 'Kebijakan Privasi',
+          subtitle: 'Pelajari bagaimana kami melindungi data Anda',
+          onTap: () => showPrivacyDialog(context),
+        ),
+      ],
+    );
+  }
+}
+
+class _DebugSettingsSection extends StatelessWidget {
+  final Function(BuildContext) showResetDialog;
+
+  const _DebugSettingsSection({required this.showResetDialog});
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _SettingsScreenState._buildSectionHeader(context, 'Debug'),
+        _SettingsScreenState._buildSettingTile(
+          context,
+          icon: Icons.bug_report_outlined,
+          title: 'Reset Pengaturan',
+          subtitle: 'Kembalikan ke pengaturan default',
+          onTap: () => showResetDialog(context),
+        ),
+      ],
+    );
+  }
+}
+
+// --- End of New Section Widgets ---
+
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key});
 
@@ -24,194 +273,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
     });
   }
 
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('Pengaturan'),
-        automaticallyImplyLeading: false,
-      ),
-      body: ListView(
-        children: [
-          const SizedBox(height: 16),
-
-          // Theme Section
-          _buildSectionHeader(context, 'Tampilan'),
-          Consumer<ThemeProvider>(
-            builder: (context, themeProvider, child) {
-              return _buildSettingTile(
-                context,
-                icon: themeProvider.isDarkMode
-                    ? Icons.dark_mode
-                    : Icons.light_mode,
-                title: 'Tema Gelap',
-                subtitle: themeProvider.isDarkMode ? 'Aktif' : 'Nonaktif',
-                trailing: Switch(
-                  value: themeProvider.isDarkMode,
-                  onChanged: (value) {
-                    themeProvider.toggleTheme();
-
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(
-                        content: Text(
-                          value
-                              ? 'Tema gelap diaktifkan'
-                              : 'Tema terang diaktifkan',
-                        ),
-                        behavior: SnackBarBehavior.floating,
-                        duration: const Duration(seconds: 2),
-                      ),
-                    );
-                  },
-                ),
-              );
-            },
-          ),
-
-          const Divider(height: 32),
-
-          // Notification Section
-          _buildSectionHeader(context, 'Notifikasi'),
-          Consumer<SettingsProvider>(
-            builder: (context, settingsProvider, child) {
-              return _buildSettingTile(
-                context,
-                icon: settingsProvider.isDailyReminderEnabled
-                    ? Icons.notifications_active
-                    : Icons.notifications_off,
-                title: 'Pengingat Harian',
-                subtitle: settingsProvider.isDailyReminderEnabled
-                    ? 'Aktif - 11:00 AM setiap hari'
-                    : 'Nonaktif',
-                trailing: settingsProvider.isLoading
-                    ? const SizedBox(
-                        height: 20,
-                        width: 20,
-                        child: CircularProgressIndicator(strokeWidth: 2),
-                      )
-                    : Switch(
-                        value: settingsProvider.isDailyReminderEnabled,
-                        onChanged: (value) async {
-                          final messenger = ScaffoldMessenger.of(context);
-                          await settingsProvider.setDailyReminder(value);
-
-                          if (!mounted) return;
-                          messenger.showSnackBar(
-                            SnackBar(
-                              content: Text(
-                                value
-                                    ? 'Pengingat harian telah diaktifkan'
-                                    : 'Pengingat harian telah dinonaktifkan',
-                              ),
-                              backgroundColor: value
-                                  ? Colors.green
-                                  : Colors.orange,
-                              behavior: SnackBarBehavior.floating,
-                            ),
-                          );
-                        },
-                      ),
-              );
-            },
-          ),
-
-          Consumer<SettingsProvider>(
-            builder: (context, settingsProvider, child) {
-              if (!settingsProvider.isDailyReminderEnabled) {
-                return const SizedBox.shrink();
-              }
-
-              return _buildSettingTile(
-                context,
-                icon: Icons.notification_important,
-                title: 'Test Notifikasi',
-                subtitle: 'Kirim notifikasi test sekarang',
-                onTap: () async {
-                  final messenger = ScaffoldMessenger.of(context);
-                  await NotificationHelper.showInstantTestNotification();
-                  if (!mounted) return;
-                  messenger.showSnackBar(
-                    const SnackBar(
-                      content: Text('Notifikasi test telah dikirim!'),
-                      backgroundColor: Colors.blue,
-                      behavior: SnackBarBehavior.floating,
-                    ),
-                  );
-                },
-              );
-            },
-          ),
-
-          const Divider(height: 32),
-
-          // About Section
-          _buildSectionHeader(context, 'Tentang'),
-          _buildSettingTile(
-            context,
-            icon: Icons.info_outline,
-            title: 'Versi Aplikasi',
-            subtitle: '1.0.0',
-            onTap: () {
-              _showAboutDialog(context);
-            },
-          ),
-
-          _buildSettingTile(
-            context,
-            icon: Icons.star_outline,
-            title: 'Beri Rating',
-            subtitle: 'Bantu kami dengan memberikan rating',
-            onTap: () {
-              _showRatingDialog(context);
-            },
-          ),
-
-          _buildSettingTile(
-            context,
-            icon: Icons.help_outline,
-            title: 'Bantuan',
-            subtitle: 'FAQ dan panduan penggunaan',
-            onTap: () {
-              _showHelpDialog(context);
-            },
-          ),
-
-          _buildSettingTile(
-            context,
-            icon: Icons.privacy_tip_outlined,
-            title: 'Kebijakan Privasi',
-            subtitle: 'Pelajari bagaimana kami melindungi data Anda',
-            onTap: () {
-              _showPrivacyDialog(context);
-            },
-          ),
-
-          const SizedBox(height: 32),
-
-          // Debug Section (only in debug mode)
-          if (kDebugMode) ...[
-            const Divider(height: 32),
-            _buildSectionHeader(context, 'Debug'),
-            _buildSettingTile(
-              context,
-              icon: Icons.bug_report_outlined,
-              title: 'Reset Pengaturan',
-              subtitle: 'Kembalikan ke pengaturan default',
-              onTap: () {
-                _showResetDialog(context);
-              },
-            ),
-          ],
-
-          const SizedBox(height: 32),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildSectionHeader(BuildContext context, String title) {
+  static Widget _buildSectionHeader(BuildContext context, String title) {
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+      padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
       child: Text(
         title,
         style: Theme.of(context).textTheme.titleMedium?.copyWith(
@@ -222,7 +286,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     );
   }
 
-  Widget _buildSettingTile(
+  static Widget _buildSettingTile(
     BuildContext context, {
     required IconData icon,
     required String title,
@@ -232,17 +296,17 @@ class _SettingsScreenState extends State<SettingsScreen> {
   }) {
     return ListTile(
       leading: Container(
-        padding: const EdgeInsets.all(8),
+        padding: const EdgeInsets.all(8.0),
         decoration: BoxDecoration(
           color: Theme.of(
             context,
           ).colorScheme.primaryContainer.withValues(alpha: 0.3),
-          borderRadius: BorderRadius.circular(8),
+          borderRadius: BorderRadius.circular(8.0),
         ),
         child: Icon(
           icon,
           color: Theme.of(context).colorScheme.primary,
-          size: 20,
+          size: 20.0,
         ),
       ),
       title: Text(
@@ -253,12 +317,44 @@ class _SettingsScreenState extends State<SettingsScreen> {
       ),
       subtitle: Text(
         subtitle,
-        style: Theme.of(
+                style: Theme.of(
           context,
-        ).textTheme.bodyMedium?.copyWith(color: Colors.grey[600]),
+        ).textTheme.bodyMedium?.copyWith(
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
+            ),
       ),
       trailing: trailing ?? const Icon(Icons.chevron_right),
       onTap: onTap,
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('Pengaturan'),
+        automaticallyImplyLeading: false,
+      ),
+      body: ListView(
+        children: [
+          const SizedBox(height: 16.0),
+          const _AppearanceSettingsSection(),
+          const Divider(height: 32.0),
+          const _NotificationSettingsSection(),
+          const Divider(height: 32.0),
+          _AboutSettingsSection(
+            showAboutDialog: _showAboutDialog,
+            showRatingDialog: _showRatingDialog,
+            showHelpDialog: _showHelpDialog,
+            showPrivacyDialog: _showPrivacyDialog,
+          ),
+          if (kDebugMode) ...[
+            const Divider(height: 32.0),
+            _DebugSettingsSection(showResetDialog: _showResetDialog),
+          ],
+          const SizedBox(height: 32.0),
+        ],
+      ),
     );
   }
 
@@ -270,21 +366,21 @@ class _SettingsScreenState extends State<SettingsScreen> {
           applicationName: 'Restaurant App',
           applicationVersion: '1.0.0',
           applicationIcon: Container(
-            padding: const EdgeInsets.all(8),
+            padding: const EdgeInsets.all(8.0),
             decoration: BoxDecoration(
               color: Theme.of(context).colorScheme.primaryContainer,
-              borderRadius: BorderRadius.circular(8),
+              borderRadius: BorderRadius.circular(8.0),
             ),
             child: Icon(
               Icons.restaurant,
               color: Theme.of(context).colorScheme.primary,
-              size: 32,
+              size: 32.0,
             ),
           ),
           children: const [
             Text(
-              'Aplikasi untuk menemukan dan menyimpan restoran favorit Anda. '
-              'Dilengkapi dengan fitur pencarian, detail restoran, review, '
+              'Aplikasi untuk menemukan dan menyimpan restoran favorit Anda. \n'
+              'Dilengkapi dengan fitur pencarian, detail restoran, review, \n'
               'favorit, dan pengingat harian untuk rekomendasi makan siang.\n\n'
               'Dibuat dengan Flutter dan menggunakan API Dicoding Restaurant.',
             ),
@@ -299,15 +395,16 @@ class _SettingsScreenState extends State<SettingsScreen> {
       context: context,
       builder: (BuildContext context) {
         return AlertDialog(
-          title: const Row(
-            children: [
-              Icon(Icons.star, color: Colors.amber),
-              SizedBox(width: 8),
-              Text('Beri Rating'),
+          title: Row(
+            // Updated: Row was const
+              children: [
+              Icon(Icons.star, color: Theme.of(context).colorScheme.secondary),
+              const SizedBox(width: 8.0),
+              const Text('Beri Rating'),
             ],
           ),
           content: const Text(
-            'Terima kasih telah menggunakan Restaurant App! '
+            'Terima kasih telah menggunakan Restaurant App! \n'
             'Rating Anda sangat berarti untuk pengembangan aplikasi ini.',
           ),
           actions: [
@@ -347,36 +444,43 @@ class _SettingsScreenState extends State<SettingsScreen> {
               mainAxisSize: MainAxisSize.min,
               children: [
                 _buildHelpItem(
+                  context,
                   '🏠',
                   'Beranda',
                   'Lihat daftar semua restoran yang tersedia',
                 ),
                 _buildHelpItem(
+                  context,
                   '🔍',
                   'Pencarian',
                   'Cari restoran berdasarkan nama atau kata kunci',
                 ),
                 _buildHelpItem(
+                  context,
                   '❤️',
                   'Favorit',
                   'Simpan dan kelola restoran favorit Anda',
                 ),
                 _buildHelpItem(
+                  context,
                   '⚙️',
                   'Pengaturan',
                   'Atur tema, notifikasi, dan preferensi lainnya',
                 ),
                 _buildHelpItem(
+                  context,
                   '🔔',
                   'Pengingat',
                   'Dapatkan notifikasi harian di jam 11:00 AM',
                 ),
                 _buildHelpItem(
+                  context,
                   '⭐',
                   'Review',
                   'Baca dan tulis review untuk restoran',
                 ),
                 _buildHelpItem(
+                  context,
                   '📍',
                   'Detail',
                   'Lihat informasi lengkap, menu, dan lokasi restoran',
@@ -448,7 +552,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
                 final messenger = ScaffoldMessenger.of(context);
 
-                // Reset settings
                 final themeProvider = context.read<ThemeProvider>();
                 final settingsProvider = context.read<SettingsProvider>();
 
@@ -457,9 +560,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
                 if (mounted) {
                   messenger.showSnackBar(
-                    const SnackBar(
-                      content: Text('Pengaturan telah direset ke default'),
-                      backgroundColor: Colors.green,
+                    SnackBar(
+                      content: const Text('Pengaturan telah direset ke default'),
+                      backgroundColor: Theme.of(context).colorScheme.primary,
                       behavior: SnackBarBehavior.floating,
                     ),
                   );
@@ -473,28 +576,30 @@ class _SettingsScreenState extends State<SettingsScreen> {
     );
   }
 
-  Widget _buildHelpItem(String emoji, String title, String description) {
+  Widget _buildHelpItem(BuildContext context, String emoji, String title, String description) {
+    final colorScheme = Theme.of(context).colorScheme;
+    final textTheme = Theme.of(context).textTheme;
     return Padding(
-      padding: const EdgeInsets.only(bottom: 16),
+      padding: const EdgeInsets.only(bottom: 16.0),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(emoji, style: const TextStyle(fontSize: 20)),
-          const SizedBox(width: 12),
+          Text(emoji, style: const TextStyle(fontSize: 20.0)),
+          const SizedBox(width: 12.0),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
                   title,
-                  style: const TextStyle(fontWeight: FontWeight.w600),
+                  style: textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600),
                 ),
-                const SizedBox(height: 2),
+                const SizedBox(height: 4.0),
                 Text(
                   description,
-                  style: TextStyle(
-                    color: Colors.grey[600],
-                    fontSize: 13,
+                  style: textTheme.bodySmall?.copyWith(
+                    color: colorScheme.onSurfaceVariant,
+                    fontSize: 12.0,
                     height: 1.4,
                   ),
                 ),

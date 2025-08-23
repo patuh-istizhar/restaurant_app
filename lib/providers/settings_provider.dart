@@ -39,7 +39,6 @@ class SettingsProvider with ChangeNotifier {
         await NotificationHelper.cancelDailyReminder();
       }
     } catch (e) {
-      // Revert on error
       _isDailyReminderEnabled = !isEnabled;
     } finally {
       _isLoading = false;

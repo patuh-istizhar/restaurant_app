@@ -5,7 +5,6 @@ abstract class FavoritesStorage {
 
   Future<void> insertFavorite(Restaurant restaurant);
 
-  /// Returns true if a row was deleted
   Future<bool> deleteFavorite(String id);
 
   Future<bool> isFavorite(String id);

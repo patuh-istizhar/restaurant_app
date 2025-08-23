@@ -8,18 +8,20 @@ class FavoriteButton extends StatelessWidget {
   final Restaurant restaurant;
   final double size;
 
-  const FavoriteButton({super.key, required this.restaurant, this.size = 24});
+  const FavoriteButton({super.key, required this.restaurant, this.size = 24.0});
 
   @override
   Widget build(BuildContext context) {
+    final ColorScheme colorScheme = Theme.of(context).colorScheme;
     return Consumer<FavoritesProvider>(
       builder: (context, favProvider, child) {
         final isFavorite = favProvider.isFavoriteSync(restaurant.id);
         final messenger = ScaffoldMessenger.of(context);
 
-        return IconButton(
-          onPressed: () async {
-            if (isFavorite) {
+        return GestureDetector(
+          onTap: () async {
+            final currentlyFavorite = favProvider.isFavoriteSync(restaurant.id);
+            if (currentlyFavorite) {
               await favProvider.removeFromFavorites(restaurant.id);
             } else {
               await favProvider.addToFavorites(restaurant);
@@ -30,19 +32,22 @@ class FavoriteButton extends StatelessWidget {
               messenger.showSnackBar(
                 SnackBar(
                   content: Text(message),
-                  backgroundColor: isFavorite ? Colors.orange : Colors.green,
+                  backgroundColor: currentlyFavorite
+                      ? colorScheme.error
+                      : colorScheme.primary,
                   behavior: SnackBarBehavior.floating,
                 ),
               );
               favProvider.clearMessage();
             }
           },
-          icon: Icon(
+          child: Icon(
             isFavorite ? Icons.favorite : Icons.favorite_border,
-            color: isFavorite ? Colors.red : Colors.grey,
+            color: isFavorite
+                ? colorScheme.primary
+                : colorScheme.onSurfaceVariant,
             size: size,
           ),
-          tooltip: isFavorite ? 'Hapus dari favorit' : 'Tambah ke favorit',
         );
       },
     );

@@ -18,7 +18,10 @@ class ReviewError extends ReviewState {
 }
 
 class ReviewProvider with ChangeNotifier {
-  final ApiService _apiService = ApiService();
+  final ApiService _apiService;
+
+  ReviewProvider({ApiService? apiService})
+    : _apiService = apiService ?? ApiService();
 
   ReviewState _state = ReviewInitial();
   ReviewState get state => _state;
@@ -38,10 +41,11 @@ class ReviewProvider with ChangeNotifier {
         _state = ReviewSuccess('Review berhasil ditambahkan!');
         notifyListeners();
 
-        // Reset state after 2 seconds
         Future.delayed(const Duration(seconds: 2), () {
-          _state = ReviewInitial();
-          notifyListeners();
+          if (_state is ReviewSuccess) {
+            _state = ReviewInitial();
+            notifyListeners();
+          }
         });
 
         return true;

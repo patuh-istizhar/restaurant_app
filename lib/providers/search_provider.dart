@@ -21,7 +21,10 @@ class SearchError extends SearchState {
 class SearchEmpty extends SearchState {}
 
 class SearchProvider with ChangeNotifier {
-  final ApiService _apiService = ApiService();
+  final ApiService _apiService;
+
+  SearchProvider({ApiService? apiService})
+    : _apiService = apiService ?? ApiService();
 
   SearchState _state = SearchInitial();
   SearchState get state => _state;

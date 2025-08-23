@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import '../utils/preferences_helper.dart';
@@ -16,6 +17,7 @@ class ThemeProvider with ChangeNotifier {
       notifyListeners();
     } catch (e) {
       _themeMode = ThemeMode.light;
+      if (kDebugMode) debugPrint('Failed to load theme: $e');
     }
   }
 
@@ -33,7 +35,7 @@ class ThemeProvider with ChangeNotifier {
     try {
       await PreferencesHelper.saveThemeMode(themeMode == ThemeMode.dark);
     } catch (e) {
-      // Handle error if needed
+      if (kDebugMode) debugPrint('Failed to save theme mode: $e');
     }
 
     notifyListeners();

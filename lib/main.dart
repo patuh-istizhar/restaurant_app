@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import 'data/services/api_service.dart';
 import 'providers/favorites_provider.dart';
 import 'providers/restaurant_provider.dart';
 import 'providers/review_provider.dart';
@@ -17,20 +18,37 @@ void main() async {
 
   if (!PlatformUtils.isWeb) await NotificationHelper.initialize();
 
-  runApp(const MyApp());
+  final apiService = ApiService();
+
+  runApp(MyApp(apiService: apiService));
 }
 
 class MyApp extends StatelessWidget {
-  const MyApp({super.key});
+  final ApiService apiService;
+
+  const MyApp({super.key, required this.apiService});
+
+  static final _lightTheme = AppTheme.themeFromScheme(
+    AppTheme.defaultLightScheme(),
+  );
+  static final _darkTheme = AppTheme.themeFromScheme(
+    AppTheme.defaultDarkScheme(),
+  );
 
   @override
   Widget build(BuildContext context) {
     return MultiProvider(
       providers: [
         ChangeNotifierProvider(create: (_) => ThemeProvider()..loadTheme()),
-        ChangeNotifierProvider(create: (_) => RestaurantProvider()),
-        ChangeNotifierProvider(create: (_) => SearchProvider()),
-        ChangeNotifierProvider(create: (_) => ReviewProvider()),
+        ChangeNotifierProvider(
+          create: (_) => RestaurantProvider(apiService: apiService),
+        ),
+        ChangeNotifierProvider(
+          create: (_) => SearchProvider(apiService: apiService),
+        ),
+        ChangeNotifierProvider(
+          create: (_) => ReviewProvider(apiService: apiService),
+        ),
         ChangeNotifierProvider(create: (_) => FavoritesProvider.defaultSync()),
         ChangeNotifierProvider(create: (_) => SettingsProvider()),
       ],
@@ -39,8 +57,8 @@ class MyApp extends StatelessWidget {
           return MaterialApp(
             title: 'Restaurant App',
             debugShowCheckedModeBanner: false,
-            theme: AppTheme.themeFromScheme(AppTheme.defaultLightScheme()),
-            darkTheme: AppTheme.themeFromScheme(AppTheme.defaultDarkScheme()),
+            theme: _lightTheme,
+            darkTheme: _darkTheme,
             themeMode: themeProvider.themeMode,
             home: const MainNavigationScreen(),
           );
