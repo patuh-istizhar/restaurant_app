@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+
 import '../data/models/restaurant.dart';
 import '../providers/restaurant_provider.dart';
 import '../widgets/custom_error_widget.dart';
+import '../widgets/favorite_button.dart';
 import '../widgets/review_section.dart';
 
 class RestaurantDetailScreen extends StatefulWidget {
@@ -36,7 +38,10 @@ class _RestaurantDetailScreenState extends State<RestaurantDetailScreen> {
 
           return switch (state) {
             RestaurantDetailLoading() => Scaffold(
-              appBar: AppBar(title: Text(widget.restaurant.name)),
+              appBar: AppBar(
+                title: Text(widget.restaurant.name),
+                actions: [_buildFavoriteButton(widget.restaurant)],
+              ),
               body: const Center(child: CircularProgressIndicator()),
             ),
             RestaurantDetailSuccess(restaurant: final restaurant) =>
@@ -45,6 +50,7 @@ class _RestaurantDetailScreenState extends State<RestaurantDetailScreen> {
                   SliverAppBar(
                     expandedHeight: 300,
                     pinned: true,
+                    actions: [_buildFavoriteButton(restaurant)],
                     flexibleSpace: FlexibleSpaceBar(
                       title: Text(
                         restaurant.name,
@@ -315,19 +321,36 @@ class _RestaurantDetailScreenState extends State<RestaurantDetailScreen> {
                 ],
               ),
             RestaurantDetailError(message: final message) => Scaffold(
-              appBar: AppBar(title: Text(widget.restaurant.name)),
+              appBar: AppBar(
+                title: Text(widget.restaurant.name),
+                actions: [_buildFavoriteButton(widget.restaurant)],
+              ),
               body: CustomErrorWidget(
                 message: message,
                 onRetry: () => provider.retryDetail(widget.restaurant.id),
               ),
             ),
             _ => Scaffold(
-              appBar: AppBar(title: Text(widget.restaurant.name)),
+              appBar: AppBar(
+                title: Text(widget.restaurant.name),
+                actions: [_buildFavoriteButton(widget.restaurant)],
+              ),
               body: const SizedBox.shrink(),
             ),
           };
         },
       ),
+    );
+  }
+
+  Widget _buildFavoriteButton(Restaurant restaurant) {
+    return Container(
+      margin: const EdgeInsets.only(right: 8),
+      decoration: BoxDecoration(
+        color: Colors.white.withValues(alpha: 0.9),
+        shape: BoxShape.circle,
+      ),
+      child: FavoriteButton(restaurant: restaurant, size: 28),
     );
   }
 }

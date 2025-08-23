@@ -1,10 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+
 import '../providers/restaurant_provider.dart';
-import '../providers/theme_provider.dart';
-import '../widgets/restaurant_card.dart';
 import '../widgets/custom_error_widget.dart';
-import 'search_screen.dart';
+import '../widgets/restaurant_card.dart';
 
 class RestaurantListScreen extends StatefulWidget {
   const RestaurantListScreen({super.key});
@@ -29,29 +28,7 @@ class _RestaurantListScreenState extends State<RestaurantListScreen> {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Restaurants'),
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.search),
-            onPressed: () {
-              Navigator.push(
-                context,
-                MaterialPageRoute(builder: (_) => const SearchScreen()),
-              );
-            },
-          ),
-          Consumer<ThemeProvider>(
-            builder: (context, themeProvider, child) {
-              return IconButton(
-                icon: Icon(
-                  themeProvider.isDarkMode ? Icons.light_mode : Icons.dark_mode,
-                ),
-                onPressed: () {
-                  themeProvider.toggleTheme();
-                },
-              );
-            },
-          ),
-        ],
+        automaticallyImplyLeading: false,
       ),
       body: Consumer<RestaurantProvider>(
         builder: (context, provider, child) {

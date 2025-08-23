@@ -1,6 +1,8 @@
 import 'dart:convert';
 import 'dart:io';
+
 import 'package:http/http.dart' as http;
+
 import '../models/restaurant.dart';
 import '../models/restaurant_detail.dart';
 
@@ -32,18 +34,19 @@ class ApiService {
         final data = json.decode(response.body);
 
         if (data['error'] == false && data['restaurants'] != null) {
-          final restaurants = (data['restaurants'] as List)
+          return (data['restaurants'] as List)
               .map((json) => Restaurant.fromJson(json))
               .toList();
-          return restaurants;
-        } else {
-          throw Exception('Data restoran tidak ditemukan');
         }
-      } else if (response.statusCode == 404) {
-        throw Exception('Layanan tidak tersedia saat ini');
-      } else {
-        throw Exception('Server sedang bermasalah (${response.statusCode})');
+
+        throw Exception('Data restoran tidak ditemukan');
       }
+
+      if (response.statusCode == 404) {
+        throw Exception('Layanan tidak tersedia saat ini');
+      }
+
+      throw Exception('Server sedang bermasalah (${response.statusCode})');
     } catch (e) {
       throw Exception(_getErrorMessage(e));
     }

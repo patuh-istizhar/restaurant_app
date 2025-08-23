@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
+
 import '../data/models/restaurant.dart';
 import '../screens/restaurant_detail_screen.dart';
+import 'favorite_button.dart';
 
 class RestaurantCard extends StatelessWidget {
   final Restaurant restaurant;
@@ -54,13 +56,19 @@ class RestaurantCard extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      restaurant.name,
-                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                        fontWeight: FontWeight.bold,
-                      ),
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            restaurant.name,
+                            style: Theme.of(context).textTheme.titleMedium
+                                ?.copyWith(fontWeight: FontWeight.bold),
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                        FavoriteButton(restaurant: restaurant, size: 24),
+                      ],
                     ),
                     const SizedBox(height: 4),
                     Row(
@@ -71,9 +79,13 @@ class RestaurantCard extends StatelessWidget {
                           color: Colors.red,
                         ),
                         const SizedBox(width: 4),
-                        Text(
-                          restaurant.city,
-                          style: Theme.of(context).textTheme.bodySmall,
+                        Expanded(
+                          child: Text(
+                            restaurant.city,
+                            style: Theme.of(context).textTheme.bodySmall,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
                         ),
                       ],
                     ),
@@ -82,9 +94,13 @@ class RestaurantCard extends StatelessWidget {
                       children: [
                         const Icon(Icons.star, size: 16, color: Colors.orange),
                         const SizedBox(width: 4),
-                        Text(
-                          restaurant.rating.toString(),
-                          style: Theme.of(context).textTheme.bodySmall,
+                        Expanded(
+                          child: Text(
+                            restaurant.rating.toString(),
+                            style: Theme.of(context).textTheme.bodySmall,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
                         ),
                       ],
                     ),

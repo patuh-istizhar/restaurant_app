@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import '../data/models/restaurant.dart';
 import '../data/models/restaurant_detail.dart';
 import '../data/services/api_service.dart';
@@ -36,7 +37,9 @@ class RestaurantDetailError extends RestaurantDetailState {
 }
 
 class RestaurantProvider with ChangeNotifier {
-  final ApiService _apiService = ApiService();
+  final ApiService _apiService;
+
+  RestaurantProvider({ApiService? apiService}) : _apiService = apiService ?? ApiService();
 
   RestaurantState _state = RestaurantInitial();
   RestaurantState get state => _state;
