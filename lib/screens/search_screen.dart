@@ -31,15 +31,10 @@ class _SearchScreenState extends State<SearchScreen> {
           Icon(
             Icons.search_rounded,
             size: 80.0,
-            color: theme.colorScheme.onSurface.withValues(alpha: 0.5),
+            color: theme.colorScheme.onSurfaceVariant,
           ),
           const SizedBox(height: 16.0),
-          Text(
-            'Cari restoran favoritmu!',
-            style: theme.textTheme.titleMedium?.copyWith(
-              color: theme.colorScheme.onSurface.withValues(alpha: 0.7),
-            ),
-          ),
+          Text('Cari restoran favoritmu!', style: theme.textTheme.titleMedium),
         ],
       ),
     );
@@ -78,15 +73,10 @@ class _SearchScreenState extends State<SearchScreen> {
           Icon(
             Icons.search_off_rounded,
             size: 80.0,
-            color: theme.colorScheme.onSurface.withValues(alpha: 0.5),
+            color: theme.colorScheme.onSurfaceVariant,
           ),
           const SizedBox(height: 16.0),
-          Text(
-            'Restoran tidak ditemukan',
-            style: theme.textTheme.titleMedium?.copyWith(
-              color: theme.colorScheme.onSurface.withValues(alpha: 0.7),
-            ),
-          ),
+          Text('Restoran tidak ditemukan', style: theme.textTheme.titleMedium),
         ],
       ),
     );
@@ -94,6 +84,7 @@ class _SearchScreenState extends State<SearchScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
     return Scaffold(
       appBar: AppBar(
         title: TextField(
@@ -101,10 +92,15 @@ class _SearchScreenState extends State<SearchScreen> {
           autofocus: true,
           decoration: InputDecoration(
             hintText: 'Cari berdasarkan nama atau menu...',
-            border: InputBorder.none,
+            hintStyle: theme.textTheme.bodyLarge?.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
+            border: theme.inputDecorationTheme.border,
+            enabledBorder: theme.inputDecorationTheme.enabledBorder,
+            focusedBorder: theme.inputDecorationTheme.focusedBorder,
             suffixIcon: _searchController.text.isNotEmpty
                 ? IconButton(
-                    icon: const Icon(Icons.clear),
+                    icon: Icon(Icons.clear, color: theme.colorScheme.onSurface),
                     onPressed: () {
                       _searchController.clear();
                       context.read<SearchProvider>().clear();
@@ -113,6 +109,7 @@ class _SearchScreenState extends State<SearchScreen> {
                   )
                 : null,
           ),
+          style: theme.textTheme.bodyLarge,
           onChanged: (query) {
             context.read<SearchProvider>().searchRestaurants(query);
             setState(() {});
@@ -139,7 +136,6 @@ class _SearchScreenState extends State<SearchScreen> {
               currentQuery,
             ),
             SearchEmpty() => _buildEmptyView(context),
-            // removed unreachable default case
           };
         },
       ),

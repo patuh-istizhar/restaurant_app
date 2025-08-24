@@ -18,6 +18,19 @@ class AppTheme {
     );
   }
 
+  static BoxDecoration containerDecoration(
+    ColorScheme colorScheme, {
+    double opacity = 0.3,
+  }) {
+    return BoxDecoration(
+      color: colorScheme.surfaceContainer.withAlpha((opacity * 255).round()),
+      borderRadius: BorderRadius.circular(12.0),
+      border: Border.all(
+        color: colorScheme.outline.withAlpha((0.2 * 255).round()),
+      ),
+    );
+  }
+
   static ThemeData themeFromScheme(ColorScheme colorScheme) {
     final baseTheme = ThemeData.from(
       colorScheme: colorScheme,
@@ -29,6 +42,9 @@ class AppTheme {
         elevation: 1.0,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(12.0),
+          side: BorderSide(
+            color: colorScheme.outline.withAlpha((0.2 * 255).round()),
+          ),
         ),
       ),
       appBarTheme: baseTheme.appBarTheme.copyWith(
@@ -53,22 +69,49 @@ class AppTheme {
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(
-              12.0,
-            ), // Changed to 12.0 for consistency with cards
+            borderRadius: BorderRadius.circular(12.0),
           ),
           padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 24),
         ),
       ),
-      // Centralized switch theme so toggles (e.g. Pengingat Harian) are
-      // consistent between light and dark modes and driven by the
-      // provided ColorScheme.
       switchTheme: _switchThemeFromScheme(colorScheme),
+      inputDecorationTheme: InputDecorationTheme(
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12.0),
+          borderSide: BorderSide(color: colorScheme.outline),
+        ),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12.0),
+          borderSide: BorderSide(color: colorScheme.outlineVariant),
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12.0),
+          borderSide: BorderSide(color: colorScheme.primary),
+        ),
+        hintStyle: TextStyle(color: colorScheme.onSurfaceVariant),
+        contentPadding: EdgeInsets.symmetric(horizontal: 16.0, vertical: 12.0),
+      ),
+      snackBarTheme: SnackBarThemeData(
+        backgroundColor: colorScheme.primaryContainer,
+        contentTextStyle: TextStyle(color: colorScheme.onPrimaryContainer),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(12.0),
+        ),
+        behavior: SnackBarBehavior.floating,
+        elevation: 1.0,
+      ),
+      listTileTheme: ListTileThemeData(
+        tileColor: colorScheme.surface,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(12.0),
+        ),
+        contentPadding: EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
+      ),
+      iconTheme: IconThemeData(color: colorScheme.onSurface, size: 24.0),
+      dividerColor: colorScheme.outline.withAlpha((0.2 * 255).round()),
     );
   }
 
-  // Build a SwitchThemeData from a ColorScheme so switch thumb and track
-  // colors are consistent and easy to adjust in one place.
   static SwitchThemeData _switchThemeFromScheme(ColorScheme cs) {
     return SwitchThemeData(
       thumbColor: WidgetStateProperty.resolveWith((states) {
@@ -79,13 +122,9 @@ class AppTheme {
       }),
       trackColor: WidgetStateProperty.resolveWith((states) {
         if (states.contains(WidgetState.selected)) {
-          return cs.primaryContainer.withOpacity(
-            0.5,
-          ); // Use withOpacity for consistency
+          return cs.primaryContainer.withAlpha((0.5 * 255).round());
         }
-        return cs.onSurface.withOpacity(
-          0.12,
-        ); // Use withOpacity for consistency
+        return cs.onSurface.withAlpha((0.12 * 255).round());
       }),
     );
   }

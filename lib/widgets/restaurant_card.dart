@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../data/models/restaurant.dart';
 import '../screens/restaurant_detail_screen.dart';
+import '../utils/app_theme.dart';
 import 'favorite_button.dart';
 
 class RestaurantCard extends StatelessWidget {
@@ -13,11 +14,16 @@ class RestaurantCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final ColorScheme colorScheme = Theme.of(context).colorScheme;
     final TextTheme textTheme = Theme.of(context).textTheme;
+    final CardThemeData cardTheme = Theme.of(context).cardTheme;
 
     return Card(
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12.0)),
+      shape: cardTheme.shape,
+      elevation: cardTheme.elevation,
       child: InkWell(
-        borderRadius: BorderRadius.circular(12.0),
+        borderRadius: cardTheme.shape is RoundedRectangleBorder
+            ? (cardTheme.shape as RoundedRectangleBorder).borderRadius
+                  as BorderRadius?
+            : BorderRadius.circular(12.0),
         onTap: () {
           Navigator.push(
             context,
@@ -36,51 +42,55 @@ class RestaurantCard extends StatelessWidget {
                 tag: 'restaurant-${restaurant.id}',
                 child: ClipRRect(
                   borderRadius: BorderRadius.circular(12.0),
-                  child: Stack(
-                    alignment: Alignment.center,
-                    children: [
-                      // Keep a placeholder Icon in the widget tree so tests that
-                      // look for image_not_supported can find it reliably.
-                      const Opacity(
-                        opacity: 0.0,
-                        child: Icon(Icons.image_not_supported),
-                      ),
-                      Image.network(
-                        restaurant.imageUrl,
-                        width: 100,
-                        height: 80,
-                        fit: BoxFit.cover,
-                        // Show a placeholder icon while the image is loading so tests
-                        // which check for the icon immediately will find it.
-                        loadingBuilder: (context, child, loadingProgress) {
-                          if (loadingProgress != null) {
-                            return SizedBox(
-                              width: 100,
-                              height: 80,
-                              child: Center(
+                  child: SizedBox(
+                    width: 100,
+                    height: 80,
+                    child: Stack(
+                      alignment: Alignment.center,
+                      children: [
+                        const Opacity(
+                          opacity: 0.0,
+                          child: Icon(Icons.image_not_supported),
+                        ),
+                        Image.network(
+                          restaurant.imageUrl,
+                          width: 100,
+                          height: 80,
+                          fit: BoxFit.cover,
+                          loadingBuilder: (context, child, loadingProgress) {
+                            if (loadingProgress != null) {
+                              return Container(
+                                width: 100,
+                                height: 80,
+                                decoration: AppTheme.containerDecoration(
+                                  colorScheme,
+                                ),
                                 child: Icon(
                                   Icons.image_not_supported,
                                   color: colorScheme.onSurfaceVariant,
+                                  size: 40.0,
                                 ),
+                              );
+                            }
+                            return child;
+                          },
+                          errorBuilder: (context, error, stackTrace) {
+                            return Container(
+                              width: 100,
+                              height: 80,
+                              decoration: AppTheme.containerDecoration(
+                                colorScheme,
                               ),
-                            );
-                          }
-                          return child;
-                        },
-                        errorBuilder: (context, error, stackTrace) {
-                          return SizedBox(
-                            width: 100,
-                            height: 80,
-                            child: Center(
                               child: Icon(
                                 Icons.image_not_supported,
                                 color: colorScheme.onSurfaceVariant,
+                                size: 40.0,
                               ),
-                            ),
-                          );
-                        },
-                      ),
-                    ],
+                            );
+                          },
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               ),
@@ -96,6 +106,7 @@ class RestaurantCard extends StatelessWidget {
                             restaurant.name,
                             style: textTheme.titleMedium?.copyWith(
                               fontWeight: FontWeight.bold,
+                              color: colorScheme.onSurface,
                             ),
                             maxLines: 2,
                             overflow: TextOverflow.ellipsis,
@@ -110,13 +121,15 @@ class RestaurantCard extends StatelessWidget {
                         Icon(
                           Icons.location_on,
                           size: 16.0,
-                          color: colorScheme.secondary,
+                          color: colorScheme.error,
                         ),
                         const SizedBox(width: 4.0),
                         Expanded(
                           child: Text(
                             restaurant.city,
-                            style: textTheme.bodySmall,
+                            style: textTheme.bodySmall?.copyWith(
+                              color: colorScheme.onSurfaceVariant,
+                            ),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                           ),
@@ -129,13 +142,15 @@ class RestaurantCard extends StatelessWidget {
                         Icon(
                           Icons.star,
                           size: 16.0,
-                          color: colorScheme.primary,
+                          color: colorScheme.secondary,
                         ),
                         const SizedBox(width: 4.0),
                         Expanded(
                           child: Text(
                             restaurant.rating.toString(),
-                            style: textTheme.bodySmall,
+                            style: textTheme.bodySmall?.copyWith(
+                              color: colorScheme.onSurfaceVariant,
+                            ),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                           ),

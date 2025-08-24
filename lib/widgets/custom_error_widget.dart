@@ -1,4 +1,3 @@
-// custom_error_widget.dart (use withOpacity instead of withValues; standardize inner padding to 16.0 if desired, but 24.0 is fine for emphasis)
 import 'package:flutter/material.dart';
 
 class CustomErrorWidget extends StatelessWidget {
@@ -25,7 +24,9 @@ class CustomErrorWidget extends StatelessWidget {
             Container(
               padding: EdgeInsets.all(24.0),
               decoration: BoxDecoration(
-                color: colorScheme.errorContainer.withOpacity(0.5),
+                color: colorScheme.errorContainer.withAlpha(
+                  (0.5 * 255).round(),
+                ),
                 shape: BoxShape.circle,
               ),
               child: Icon(

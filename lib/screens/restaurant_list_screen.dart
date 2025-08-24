@@ -42,22 +42,16 @@ class _RestaurantListScreenState extends State<RestaurantListScreen> {
             Icon(
               Icons.restaurant_menu_outlined,
               size: 80.0,
-              color: theme.colorScheme.onSurface.withValues(alpha: 0.6),
+              color: theme.colorScheme.onSurfaceVariant,
             ),
             const SizedBox(height: 16.0),
-            Text(
-              'No Restaurants Found',
-              style: theme.textTheme.titleLarge?.copyWith(
-                color: theme.colorScheme.onSurface.withValues(alpha: 0.8),
-              ),
-              textAlign: TextAlign.center,
-            ),
+            Text('No Restaurants Found', style: theme.textTheme.titleLarge),
             const SizedBox(height: 8.0),
             Text(
               'There are currently no restaurants to display. Try pulling down to refresh.',
               textAlign: TextAlign.center,
               style: theme.textTheme.bodyMedium?.copyWith(
-                color: theme.colorScheme.onSurface.withValues(alpha: 0.6),
+                color: theme.colorScheme.onSurfaceVariant,
               ),
             ),
           ],
@@ -121,7 +115,6 @@ class _RestaurantListScreenState extends State<RestaurantListScreen> {
               provider,
             ),
             RestaurantInitial() => _buildLoadingIndicator(),
-            // removed unreachable default case
           };
         },
       ),

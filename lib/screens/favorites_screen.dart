@@ -3,7 +3,8 @@ import 'package:provider/provider.dart';
 
 import '../data/models/restaurant.dart';
 import '../providers/favorites_provider.dart';
-import '../widgets/custom_error_widget.dart'; // Added import
+import '../utils/app_theme.dart';
+import '../widgets/custom_error_widget.dart';
 import '../widgets/restaurant_card.dart';
 
 class FavoritesScreen extends StatefulWidget {
@@ -35,29 +36,24 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
             Container(
               padding: const EdgeInsets.all(24.0),
               decoration: BoxDecoration(
-                color: theme.colorScheme.surfaceContainerHighest.withValues(
-                  alpha: 0.3,
+                color: theme.colorScheme.surfaceContainer.withAlpha(
+                  (0.3 * 255).round(),
                 ),
                 shape: BoxShape.circle,
               ),
               child: Icon(
                 Icons.favorite_border,
                 size: 64.0,
-                color: theme.colorScheme.onSurface.withValues(alpha: 0.5),
+                color: theme.colorScheme.onSurfaceVariant,
               ),
             ),
             const SizedBox(height: 24.0),
-            Text(
-              'Belum Ada Favorit',
-              style: theme.textTheme.titleLarge?.copyWith(
-                fontWeight: FontWeight.w600,
-              ),
-            ),
+            Text('Belum Ada Favorit', style: theme.textTheme.titleLarge),
             const SizedBox(height: 12.0),
             Text(
               'Tambahkan restoran ke favorit untuk melihatnya di sini',
               style: theme.textTheme.bodyMedium?.copyWith(
-                color: theme.colorScheme.onSurface.withValues(alpha: 0.7),
+                color: theme.colorScheme.onSurfaceVariant,
                 height: 1.5,
               ),
               textAlign: TextAlign.center,
@@ -68,7 +64,6 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
                 if (Navigator.canPop(context)) {
                   Navigator.pop(context);
                 }
-                // Consider navigating to the main restaurant list screen if not just popping
               },
               icon: const Icon(Icons.explore),
               label: const Text('Jelajahi Restoran'),
@@ -92,13 +87,7 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
             width: double.infinity,
             margin: const EdgeInsets.all(16.0),
             padding: const EdgeInsets.fromLTRB(16.0, 12.0, 16.0, 12.0),
-            decoration: BoxDecoration(
-              color: theme.colorScheme.primaryContainer.withValues(alpha: 0.3),
-              borderRadius: BorderRadius.circular(12.0),
-              border: Border.all(
-                color: theme.colorScheme.outline.withValues(alpha: 0.2),
-              ),
-            ),
+            decoration: AppTheme.containerDecoration(theme.colorScheme),
             child: Row(
               children: [
                 Icon(
@@ -109,9 +98,7 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
                 const SizedBox(width: 12.0),
                 Text(
                   '${favorites.length} restoran favorit',
-                  style: theme.textTheme.bodyMedium?.copyWith(
-                    fontWeight: FontWeight.w500,
-                  ),
+                  style: theme.textTheme.bodyMedium,
                 ),
               ],
             ),
@@ -141,6 +128,7 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
       return const SizedBox.shrink();
     }
 
+    final theme = Theme.of(context);
     return PopupMenuButton<String>(
       onSelected: (value) {
         if (value == 'clear_all') {
@@ -152,52 +140,17 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
           value: 'clear_all',
           child: Row(
             children: [
-              Icon(Icons.clear_all, size: 20.0),
-              SizedBox(width: 8.0),
-              Text('Hapus Semua'),
+              Icon(
+                Icons.clear_all,
+                size: 20.0,
+                color: theme.colorScheme.onSurface,
+              ),
+              const SizedBox(width: 8.0),
+              Text('Hapus Semua', style: theme.textTheme.bodyMedium),
             ],
           ),
         ),
       ],
-    );
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('Restoran Favorit'),
-        automaticallyImplyLeading: false,
-        actions: [
-          Consumer<FavoritesProvider>(
-            builder: (context, provider, child) =>
-                _buildAppBarActions(context, provider),
-          ),
-        ],
-      ),
-      body: Consumer<FavoritesProvider>(
-        builder: (context, provider, child) {
-          // Scenario 1: Initial loading (no data, no error yet)
-          if (provider.isLoading &&
-              provider.favorites.isEmpty &&
-              !provider.hasError) {
-            return const Center(child: CircularProgressIndicator());
-          }
-
-          // Scenario 2: Error and no data to display
-          if (provider.hasError && provider.favorites.isEmpty) {
-            return _buildErrorWidget(provider.message, provider);
-          }
-
-          // Scenario 3: Loaded but empty list (or error occurred but clearing it shows empty)
-          if (provider.favorites.isEmpty) {
-            return _buildEmptyFavoritesView(context);
-          }
-
-          // Scenario 4: Successfully loaded data
-          return _buildFavoritesListView(provider.favorites, provider);
-        },
-      ),
     );
   }
 
@@ -219,7 +172,6 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
               onPressed: () async {
                 Navigator.pop(dialogContext);
                 final messenger = ScaffoldMessenger.of(context);
-                // Show a loading indicator or disable button while clearing
                 final favoriteIds = provider.favorites
                     .map((r) => r.id)
                     .toList();
@@ -228,7 +180,6 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
                   final success = await provider.removeFromFavorites(id);
                   if (!success) allSucceeded = false;
                 }
-                // Use the captured messenger to show a snackbar after async work
                 messenger.showSnackBar(
                   SnackBar(
                     content: Text(
@@ -244,6 +195,38 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
           ],
         );
       },
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('Restoran Favorit'),
+        automaticallyImplyLeading: false,
+        actions: [
+          Consumer<FavoritesProvider>(
+            builder: (context, provider, child) =>
+                _buildAppBarActions(context, provider),
+          ),
+        ],
+      ),
+      body: Consumer<FavoritesProvider>(
+        builder: (context, provider, child) {
+          if (provider.isLoading &&
+              provider.favorites.isEmpty &&
+              !provider.hasError) {
+            return const Center(child: CircularProgressIndicator());
+          }
+          if (provider.hasError && provider.favorites.isEmpty) {
+            return _buildErrorWidget(provider.message, provider);
+          }
+          if (provider.favorites.isEmpty) {
+            return _buildEmptyFavoritesView(context);
+          }
+          return _buildFavoritesListView(provider.favorites, provider);
+        },
+      ),
     );
   }
 }

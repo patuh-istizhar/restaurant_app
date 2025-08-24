@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../data/models/restaurant.dart';
 import '../data/models/restaurant_detail.dart';
 import '../providers/restaurant_provider.dart';
+import '../utils/app_theme.dart';
 import '../widgets/custom_error_widget.dart';
 import '../widgets/favorite_button.dart';
 import '../widgets/review_section.dart';
@@ -26,10 +27,11 @@ class _RestaurantDetailAppBar extends StatelessWidget {
     BuildContext context,
     RestaurantDetail restaurant,
   ) {
+    final theme = Theme.of(context);
     return Container(
       margin: const EdgeInsets.only(right: 8.0),
       decoration: BoxDecoration(
-        color: Theme.of(context).colorScheme.surface.withValues(alpha: 0.9),
+        color: theme.colorScheme.surfaceContainer,
         shape: BoxShape.circle,
       ),
       child: FavoriteButton(restaurant: restaurant, size: 28.0),
@@ -38,6 +40,7 @@ class _RestaurantDetailAppBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
     return SliverAppBar(
       expandedHeight: 300,
       pinned: true,
@@ -46,14 +49,14 @@ class _RestaurantDetailAppBar extends StatelessWidget {
         title: Text(
           restaurant.name,
           style: TextStyle(
-            color: Theme.of(context).colorScheme.onSurface,
+            color: theme.colorScheme.onSurface,
             shadows: [
               Shadow(
                 offset: const Offset(1, 1),
                 blurRadius: 3,
-                color: Theme.of(
-                  context,
-                ).colorScheme.onSurface.withValues(alpha: 0x88),
+                color: theme.colorScheme.onSurface.withAlpha(
+                  (0.5 * 255).round(),
+                ),
               ),
             ],
           ),
@@ -66,11 +69,11 @@ class _RestaurantDetailAppBar extends StatelessWidget {
             loadingBuilder: (context, child, loadingProgress) {
               if (loadingProgress != null) {
                 return Container(
-                  color: Theme.of(context).colorScheme.surface,
+                  color: theme.colorScheme.surface,
                   alignment: Alignment.center,
                   child: Icon(
                     Icons.image_not_supported,
-                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    color: theme.colorScheme.onSurfaceVariant,
                     size: 50.0,
                   ),
                 );
@@ -79,11 +82,11 @@ class _RestaurantDetailAppBar extends StatelessWidget {
             },
             errorBuilder: (context, error, stackTrace) {
               return Container(
-                color: Theme.of(context).colorScheme.surface,
+                color: theme.colorScheme.surface,
                 alignment: Alignment.center,
                 child: Icon(
                   Icons.image_not_supported,
-                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  color: theme.colorScheme.onSurfaceVariant,
                   size: 50.0,
                 ),
               );
@@ -102,8 +105,9 @@ class _RestaurantInfoSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final textTheme = Theme.of(context).textTheme;
-    final colorScheme = Theme.of(context).colorScheme;
+    final theme = Theme.of(context);
+    final textTheme = theme.textTheme;
+    final colorScheme = theme.colorScheme;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -137,13 +141,7 @@ class _RestaurantInfoSection extends StatelessWidget {
         Container(
           width: double.infinity,
           padding: const EdgeInsets.all(16.0),
-          decoration: BoxDecoration(
-            color: colorScheme.surfaceContainerHighest.withValues(alpha: 0.3),
-            borderRadius: BorderRadius.circular(16.0),
-            border: Border.all(
-              color: colorScheme.outline.withValues(alpha: 0.2),
-            ),
-          ),
+          decoration: AppTheme.containerDecoration(colorScheme),
           child: Text(
             restaurant.description,
             style: textTheme.bodyLarge?.copyWith(
@@ -169,8 +167,9 @@ class _CategoriesSection extends StatelessWidget {
       return const SizedBox.shrink();
     }
 
-    final textTheme = Theme.of(context).textTheme;
-    final colorScheme = Theme.of(context).colorScheme;
+    final theme = Theme.of(context);
+    final textTheme = theme.textTheme;
+    final colorScheme = theme.colorScheme;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -232,8 +231,9 @@ class _MenuItemListWidget extends StatelessWidget {
     if (items.isEmpty) {
       return const SizedBox.shrink();
     }
-    final textTheme = Theme.of(context).textTheme;
-    final colorScheme = Theme.of(context).colorScheme;
+    final theme = Theme.of(context);
+    final textTheme = theme.textTheme;
+    final colorScheme = theme.colorScheme;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -255,13 +255,7 @@ class _MenuItemListWidget extends StatelessWidget {
           (item) => Container(
             margin: const EdgeInsets.only(bottom: 8.0),
             padding: const EdgeInsets.all(12.0),
-            decoration: BoxDecoration(
-              color: itemBackgroundColor.withValues(alpha: 0.3),
-              borderRadius: BorderRadius.circular(12.0),
-              border: Border.all(
-                color: colorScheme.outline.withValues(alpha: 0.2),
-              ),
-            ),
+            decoration: AppTheme.containerDecoration(colorScheme),
             child: Row(
               children: [
                 Icon(itemIcon, size: 18.0, color: iconColor),
@@ -291,8 +285,9 @@ class _MenuSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
-    final textTheme = Theme.of(context).textTheme;
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+    final textTheme = theme.textTheme;
 
     bool hasFoods = menus.foods.isNotEmpty;
     bool hasDrinks = menus.drinks.isNotEmpty;
@@ -317,7 +312,6 @@ class _MenuSection extends StatelessWidget {
           itemIcon: Icons.fastfood,
           items: menus.foods,
         ),
-
         _MenuItemListWidget(
           title: 'Minuman',
           sectionIcon: Icons.local_cafe,
@@ -350,10 +344,11 @@ class _RestaurantDetailScreenState extends State<RestaurantDetailScreen> {
   }
 
   Widget _buildFavoriteButton(BuildContext context, Restaurant restaurant) {
+    final theme = Theme.of(context);
     return Container(
       margin: const EdgeInsets.only(right: 8.0),
       decoration: BoxDecoration(
-        color: Theme.of(context).colorScheme.surface.withValues(alpha: 0.9),
+        color: theme.colorScheme.surfaceContainer,
         shape: BoxShape.circle,
       ),
       child: FavoriteButton(restaurant: restaurant, size: 28.0),
@@ -395,9 +390,6 @@ class _RestaurantDetailScreenState extends State<RestaurantDetailScreen> {
     return Scaffold(
       body: Builder(
         builder: (context) {
-          // If RestaurantProvider is not available in the widget tree (common
-          // in isolated widget tests), fall back to a simple scaffold to
-          // allow navigation assertions without requiring the provider.
           final hasProvider =
               Provider.of<RestaurantProvider?>(context, listen: false) != null;
 
