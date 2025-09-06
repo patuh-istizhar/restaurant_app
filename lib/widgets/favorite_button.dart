@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../data/models/restaurant.dart';
 import '../providers/favorites_provider.dart';
+import '../providers/restaurant_provider.dart';
 
 class FavoriteButton extends StatelessWidget {
   final Restaurant restaurant;
@@ -12,33 +13,48 @@ class FavoriteButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final ColorScheme colorScheme = Theme.of(context).colorScheme;
+    final colorScheme = Theme.of(context).colorScheme;
+    final messenger = ScaffoldMessenger.of(context);
+
     return Consumer<FavoritesProvider>(
-      builder: (context, favProvider, child) {
-        final isFavorite = favProvider.isFavoriteSync(restaurant.id);
-        final messenger = ScaffoldMessenger.of(context);
+      builder: (context, favoritesProvider, child) {
+        final isFavorite = favoritesProvider.isFavoriteSync(restaurant.id);
 
         return GestureDetector(
           onTap: () async {
-            final currentlyFavorite = favProvider.isFavoriteSync(restaurant.id);
-            if (currentlyFavorite) {
-              await favProvider.removeFromFavorites(restaurant.id);
+            final restaurantProvider = context.read<RestaurantProvider>();
+            final newFavoriteState = !isFavorite;
+
+            bool success;
+            if (isFavorite) {
+              success = await favoritesProvider.removeFromFavorites(
+                restaurant.id,
+              );
             } else {
-              await favProvider.addToFavorites(restaurant);
+              success = await favoritesProvider.addToFavorites(restaurant);
             }
 
-            final message = favProvider.message;
+            if (!context.mounted) return;
+
+            if (success) {
+              restaurantProvider.toggleFavoriteStatus(
+                restaurant.id,
+                newFavoriteState,
+              );
+            }
+
+            final message = favoritesProvider.message;
             if (message.isNotEmpty) {
               messenger.showSnackBar(
                 SnackBar(
                   content: Text(message),
-                  backgroundColor: currentlyFavorite
+                  behavior: SnackBarBehavior.floating,
+                  backgroundColor: favoritesProvider.hasError
                       ? colorScheme.error
                       : colorScheme.primary,
-                  behavior: SnackBarBehavior.floating,
                 ),
               );
-              favProvider.clearMessage();
+              favoritesProvider.clearMessage();
             }
           },
           child: Icon(

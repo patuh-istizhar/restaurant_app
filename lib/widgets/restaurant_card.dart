@@ -40,6 +40,17 @@ class RestaurantCard extends StatelessWidget {
             children: [
               Hero(
                 tag: 'restaurant-${restaurant.id}',
+                flightShuttleBuilder:
+                    (
+                      flightContext,
+                      animation,
+                      flightDirection,
+                      fromHeroContext,
+                      toHeroContext,
+                    ) {
+                      final Hero toHero = toHeroContext.widget as Hero;
+                      return toHero.child;
+                    },
                 child: ClipRRect(
                   borderRadius: BorderRadius.circular(12.0),
                   child: SizedBox(

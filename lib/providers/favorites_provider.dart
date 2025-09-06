@@ -9,7 +9,9 @@ import '../data/storage/prefs_favorites_storage.dart';
 class FavoritesProvider with ChangeNotifier {
   final FavoritesStorage storage;
 
-  FavoritesProvider(this.storage);
+  FavoritesProvider(this.storage) {
+    loadFavorites();
+  }
 
   var _favorites = <Restaurant>[];
   List<Restaurant> get favorites => _favorites;
@@ -93,6 +95,19 @@ class FavoritesProvider with ChangeNotifier {
       notifyListeners();
       return false;
     }
+  }
+
+  Future<void> clearAllFavorites() async {
+    try {
+      await storage.clearFavorites();
+      _favorites.clear();
+      _message = 'Semua favorit telah dihapus.';
+      _hasError = false;
+    } catch (e) {
+      _message = 'Gagal menghapus semua favorit: ${e.toString()}';
+      _hasError = true;
+    }
+    notifyListeners();
   }
 
   Future<bool> isFavorite(String restaurantId) async {

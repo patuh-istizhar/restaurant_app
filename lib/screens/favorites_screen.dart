@@ -7,22 +7,101 @@ import '../utils/app_theme.dart';
 import '../widgets/custom_error_widget.dart';
 import '../widgets/restaurant_card.dart';
 
-class FavoritesScreen extends StatefulWidget {
+class FavoritesScreen extends StatelessWidget {
   const FavoritesScreen({super.key});
 
   @override
-  State<FavoritesScreen> createState() => _FavoritesScreenState();
-}
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('Restoran Favorit'),
+        automaticallyImplyLeading: false,
+        actions: [
+          Consumer<FavoritesProvider>(
+            builder: (context, provider, child) =>
+                _buildAppBarActions(context, provider),
+          ),
+        ],
+      ),
+      body: Consumer<FavoritesProvider>(
+        builder: (context, provider, child) {
+          if (provider.isLoading &&
+              provider.favorites.isEmpty &&
+              !provider.hasError) {
+            return const Center(child: CircularProgressIndicator());
+          }
+          if (provider.hasError && provider.favorites.isEmpty) {
+            return _buildErrorWidget(provider.message, provider);
+          }
+          if (provider.favorites.isEmpty) {
+            return _buildEmptyFavoritesView(context);
+          }
+          return _buildFavoritesListView(context, provider.favorites, provider);
+        },
+      ),
+    );
+  }
 
-class _FavoritesScreenState extends State<FavoritesScreen> {
-  @override
-  void initState() {
-    super.initState();
-    Future.microtask(() {
-      if (mounted) {
-        Provider.of<FavoritesProvider>(context, listen: false).loadFavorites();
-      }
-    });
+  Widget _buildAppBarActions(BuildContext context, FavoritesProvider provider) {
+    if (provider.favorites.isEmpty || provider.hasError) {
+      return const SizedBox.shrink();
+    }
+
+    final theme = Theme.of(context);
+    return PopupMenuButton<String>(
+      onSelected: (value) {
+        if (value == 'clear_all') {
+          _showClearAllDialog(context, provider);
+        }
+      },
+      itemBuilder: (context) => [
+        PopupMenuItem<String>(
+          value: 'clear_all',
+          child: Row(
+            children: [
+              Icon(
+                Icons.clear_all,
+                size: 20.0,
+                color: theme.colorScheme.onSurface,
+              ),
+              const SizedBox(width: 8.0),
+              Text('Hapus Semua', style: theme.textTheme.bodyMedium),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  void _showClearAllDialog(BuildContext context, FavoritesProvider provider) {
+    showDialog(
+      context: context,
+      builder: (BuildContext dialogContext) {
+        return AlertDialog(
+          title: const Text('Hapus Semua Favorit?'),
+          content: const Text(
+            'Semua restoran akan dihapus dari daftar favorit. Tindakan ini tidak dapat dibatalkan.',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext),
+              child: const Text('Batal'),
+            ),
+            FilledButton(
+              onPressed: () async {
+                final messenger = ScaffoldMessenger.of(context);
+                Navigator.pop(dialogContext);
+                await provider.clearAllFavorites();
+                messenger.showSnackBar(
+                  SnackBar(content: Text(provider.message)),
+                );
+              },
+              child: const Text('Hapus Semua'),
+            ),
+          ],
+        );
+      },
+    );
   }
 
   Widget _buildEmptyFavoritesView(BuildContext context) {
@@ -75,6 +154,7 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
   }
 
   Widget _buildFavoritesListView(
+    BuildContext context,
     List<Restaurant> favorites,
     FavoritesProvider provider,
   ) {
@@ -120,113 +200,6 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
     return CustomErrorWidget(
       message: message,
       onRetry: () => provider.loadFavorites(),
-    );
-  }
-
-  Widget _buildAppBarActions(BuildContext context, FavoritesProvider provider) {
-    if (provider.favorites.isEmpty || provider.hasError) {
-      return const SizedBox.shrink();
-    }
-
-    final theme = Theme.of(context);
-    return PopupMenuButton<String>(
-      onSelected: (value) {
-        if (value == 'clear_all') {
-          _showClearAllDialog(context, provider);
-        }
-      },
-      itemBuilder: (context) => [
-        PopupMenuItem<String>(
-          value: 'clear_all',
-          child: Row(
-            children: [
-              Icon(
-                Icons.clear_all,
-                size: 20.0,
-                color: theme.colorScheme.onSurface,
-              ),
-              const SizedBox(width: 8.0),
-              Text('Hapus Semua', style: theme.textTheme.bodyMedium),
-            ],
-          ),
-        ),
-      ],
-    );
-  }
-
-  void _showClearAllDialog(BuildContext context, FavoritesProvider provider) {
-    showDialog(
-      context: context,
-      builder: (BuildContext dialogContext) {
-        return AlertDialog(
-          title: const Text('Hapus Semua Favorit?'),
-          content: const Text(
-            'Semua restoran akan dihapus dari daftar favorit. Tindakan ini tidak dapat dibatalkan.',
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(dialogContext),
-              child: const Text('Batal'),
-            ),
-            FilledButton(
-              onPressed: () async {
-                Navigator.pop(dialogContext);
-                final messenger = ScaffoldMessenger.of(context);
-                final favoriteIds = provider.favorites
-                    .map((r) => r.id)
-                    .toList();
-                bool allSucceeded = true;
-                for (String id in favoriteIds) {
-                  final success = await provider.removeFromFavorites(id);
-                  if (!success) allSucceeded = false;
-                }
-                messenger.showSnackBar(
-                  SnackBar(
-                    content: Text(
-                      allSucceeded
-                          ? 'Semua favorit telah dihapus.'
-                          : 'Sebagian favorit gagal dihapus.',
-                    ),
-                  ),
-                );
-              },
-              child: const Text('Hapus Semua'),
-            ),
-          ],
-        );
-      },
-    );
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('Restoran Favorit'),
-        automaticallyImplyLeading: false,
-        actions: [
-          Consumer<FavoritesProvider>(
-            builder: (context, provider, child) =>
-                _buildAppBarActions(context, provider),
-          ),
-        ],
-      ),
-      body: Consumer<FavoritesProvider>(
-        builder: (context, provider, child) {
-          if (provider.isLoading &&
-              provider.favorites.isEmpty &&
-              !provider.hasError) {
-            return const Center(child: CircularProgressIndicator());
-          }
-          if (provider.hasError && provider.favorites.isEmpty) {
-            return _buildErrorWidget(provider.message, provider);
-          }
-          if (provider.favorites.isEmpty) {
-            return _buildEmptyFavoritesView(context);
-          }
-          return _buildFavoritesListView(provider.favorites, provider);
-        },
-      ),
     );
   }
 }

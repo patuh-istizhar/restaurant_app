@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
 
 class AppTheme {
   static const Color _lightSeedColor = Color(0xFF0069C0);
@@ -37,7 +38,53 @@ class AppTheme {
       useMaterial3: true,
     );
 
+    final textTheme = baseTheme.textTheme.copyWith(
+      displayLarge: GoogleFonts.montserrat(
+        textStyle: baseTheme.textTheme.displayLarge,
+        fontWeight: FontWeight.bold,
+      ),
+      displayMedium: GoogleFonts.montserrat(
+        textStyle: baseTheme.textTheme.displayMedium,
+        fontWeight: FontWeight.bold,
+      ),
+      displaySmall: GoogleFonts.montserrat(
+        textStyle: baseTheme.textTheme.displaySmall,
+        fontWeight: FontWeight.bold,
+      ),
+      headlineLarge: GoogleFonts.montserrat(
+        textStyle: baseTheme.textTheme.headlineLarge,
+        fontWeight: FontWeight.bold,
+      ),
+      headlineMedium: GoogleFonts.montserrat(
+        textStyle: baseTheme.textTheme.headlineMedium,
+        fontWeight: FontWeight.bold,
+      ),
+      headlineSmall: GoogleFonts.montserrat(
+        textStyle: baseTheme.textTheme.headlineSmall,
+        fontWeight: FontWeight.bold,
+      ),
+      titleLarge: GoogleFonts.montserrat(
+        textStyle: baseTheme.textTheme.titleLarge,
+        fontWeight: FontWeight.w600,
+      ),
+      titleMedium: GoogleFonts.montserrat(
+        textStyle: baseTheme.textTheme.titleMedium,
+        fontWeight: FontWeight.w600,
+      ),
+      titleSmall: GoogleFonts.montserrat(
+        textStyle: baseTheme.textTheme.titleSmall,
+        fontWeight: FontWeight.w600,
+      ),
+      bodyLarge: GoogleFonts.lato(textStyle: baseTheme.textTheme.bodyLarge),
+      bodyMedium: GoogleFonts.lato(textStyle: baseTheme.textTheme.bodyMedium),
+      bodySmall: GoogleFonts.lato(textStyle: baseTheme.textTheme.bodySmall),
+      labelLarge: GoogleFonts.lato(textStyle: baseTheme.textTheme.labelLarge),
+      labelMedium: GoogleFonts.lato(textStyle: baseTheme.textTheme.labelMedium),
+      labelSmall: GoogleFonts.lato(textStyle: baseTheme.textTheme.labelSmall),
+    );
+
     return baseTheme.copyWith(
+      textTheme: textTheme,
       cardTheme: baseTheme.cardTheme.copyWith(
         elevation: 1.0,
         shape: RoundedRectangleBorder(
@@ -57,13 +104,14 @@ class AppTheme {
         indicatorColor: colorScheme.secondaryContainer,
         labelTextStyle: WidgetStateProperty.resolveWith((states) {
           if (states.contains(WidgetState.selected)) {
-            return TextStyle(
-              fontSize: 12,
+            return textTheme.labelMedium!.copyWith(
               color: colorScheme.onSecondaryContainer,
               fontWeight: FontWeight.bold,
             );
           }
-          return TextStyle(fontSize: 12, color: colorScheme.onSurfaceVariant);
+          return textTheme.labelMedium!.copyWith(
+            color: colorScheme.onSurfaceVariant,
+          );
         }),
       ),
       filledButtonTheme: FilledButtonThemeData(
@@ -88,12 +136,16 @@ class AppTheme {
           borderRadius: BorderRadius.circular(12.0),
           borderSide: BorderSide(color: colorScheme.primary),
         ),
-        hintStyle: TextStyle(color: colorScheme.onSurfaceVariant),
+        hintStyle: textTheme.bodyLarge!.copyWith(
+          color: colorScheme.onSurfaceVariant,
+        ),
         contentPadding: EdgeInsets.symmetric(horizontal: 16.0, vertical: 12.0),
       ),
       snackBarTheme: SnackBarThemeData(
         backgroundColor: colorScheme.primaryContainer,
-        contentTextStyle: TextStyle(color: colorScheme.onPrimaryContainer),
+        contentTextStyle: textTheme.bodyMedium!.copyWith(
+          color: colorScheme.onPrimaryContainer,
+        ),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(12.0),
         ),

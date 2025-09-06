@@ -1,25 +1,20 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
+import '../providers/navigation_provider.dart';
 import 'favorites_screen.dart';
 import 'restaurant_list_screen.dart';
 import 'search_screen.dart';
 import 'settings_screen.dart';
 
-class MainNavigationScreen extends StatefulWidget {
+class MainNavigationScreen extends StatelessWidget {
   const MainNavigationScreen({super.key});
 
-  @override
-  State<MainNavigationScreen> createState() => _MainNavigationScreenState();
-}
-
-class _MainNavigationScreenState extends State<MainNavigationScreen> {
-  int _currentIndex = 0;
-
-  final List<Widget> _screens = [
-    const RestaurantListScreen(),
-    const SearchScreen(),
-    const FavoritesScreen(),
-    const SettingsScreen(),
+  final List<Widget> _screens = const [
+    RestaurantListScreen(),
+    SearchScreen(),
+    FavoritesScreen(),
+    SettingsScreen(),
   ];
 
   List<NavigationDestination> _buildNavigationDestinations() {
@@ -49,17 +44,22 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      body: IndexedStack(index: _currentIndex, children: _screens),
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: _currentIndex,
-        onDestinationSelected: (index) {
-          setState(() {
-            _currentIndex = index;
-          });
-        },
-        destinations: _buildNavigationDestinations(),
-      ),
+    return Consumer<NavigationProvider>(
+      builder: (context, navigation, child) {
+        return Scaffold(
+          body: IndexedStack(
+            index: navigation.currentIndex,
+            children: _screens,
+          ),
+          bottomNavigationBar: NavigationBar(
+            selectedIndex: navigation.currentIndex,
+            onDestinationSelected: (index) {
+              navigation.changeNavigationIndex(index);
+            },
+            destinations: _buildNavigationDestinations(),
+          ),
+        );
+      },
     );
   }
 }

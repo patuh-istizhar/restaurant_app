@@ -85,6 +85,8 @@ class _SearchScreenState extends State<SearchScreen> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final searchProvider = context.watch<SearchProvider>();
+
     return Scaffold(
       appBar: AppBar(
         title: TextField(
@@ -98,13 +100,12 @@ class _SearchScreenState extends State<SearchScreen> {
             border: theme.inputDecorationTheme.border,
             enabledBorder: theme.inputDecorationTheme.enabledBorder,
             focusedBorder: theme.inputDecorationTheme.focusedBorder,
-            suffixIcon: _searchController.text.isNotEmpty
+            suffixIcon: searchProvider.query.isNotEmpty
                 ? IconButton(
                     icon: Icon(Icons.clear, color: theme.colorScheme.onSurface),
                     onPressed: () {
                       _searchController.clear();
                       context.read<SearchProvider>().clear();
-                      setState(() {});
                     },
                   )
                 : null,
@@ -112,7 +113,6 @@ class _SearchScreenState extends State<SearchScreen> {
           style: theme.textTheme.bodyLarge,
           onChanged: (query) {
             context.read<SearchProvider>().searchRestaurants(query);
-            setState(() {});
           },
           onSubmitted: (query) {
             context.read<SearchProvider>().searchRestaurants(query);
@@ -120,10 +120,10 @@ class _SearchScreenState extends State<SearchScreen> {
         ),
         automaticallyImplyLeading: false,
       ),
-      body: Consumer<SearchProvider>(
-        builder: (context, provider, child) {
-          final state = provider.state;
-          final currentQuery = provider.query;
+      body: Builder(
+        builder: (context) {
+          final state = searchProvider.state;
+          final currentQuery = searchProvider.query;
 
           return switch (state) {
             SearchInitial() => _buildInitialView(context),
@@ -132,7 +132,7 @@ class _SearchScreenState extends State<SearchScreen> {
               _buildSearchResults(restaurants),
             SearchError(message: final message) => _buildErrorView(
               message,
-              provider,
+              searchProvider,
               currentQuery,
             ),
             SearchEmpty() => _buildEmptyView(context),

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../data/models/restaurant.dart';
+import '../providers/favorites_provider.dart';
 import '../providers/restaurant_provider.dart';
 import '../widgets/custom_error_widget.dart';
 import '../widgets/restaurant_card.dart';
@@ -17,21 +18,53 @@ class _RestaurantListScreenState extends State<RestaurantListScreen> {
   @override
   void initState() {
     super.initState();
-    Future.microtask(() {
-      if (mounted) {
-        Provider.of<RestaurantProvider>(
-          context,
-          listen: false,
-        ).fetchRestaurants();
-      }
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _syncFavorites();
     });
+  }
+
+  void _syncFavorites() {
+    final restaurantProvider = context.read<RestaurantProvider>();
+    final favoritesProvider = context.read<FavoritesProvider>();
+
+    if (restaurantProvider.state is RestaurantSuccess) {
+      final favoriteIds = favoritesProvider.favorites.map((r) => r.id).toSet();
+      restaurantProvider.setFavorites(favoriteIds);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('Restaurants'),
+        automaticallyImplyLeading: false,
+      ),
+      body: Consumer2<RestaurantProvider, FavoritesProvider>(
+        builder: (context, restaurantProvider, favoritesProvider, child) {
+          final state = restaurantProvider.state;
+
+          return switch (state) {
+            RestaurantLoading() => _buildLoadingIndicator(),
+            RestaurantSuccess(restaurants: final restaurants) =>
+              _buildRestaurantList(context, restaurants, restaurantProvider),
+            RestaurantError(message: final message) => _buildErrorWidget(
+              message,
+              restaurantProvider,
+            ),
+            RestaurantInitial() =>
+              _buildLoadingIndicator(), // Should not be reached, but for exhaustiveness
+          };
+        },
+      ),
+    );
   }
 
   Widget _buildLoadingIndicator() {
     return const Center(child: CircularProgressIndicator());
   }
 
-  Widget _buildEmptyState() {
+  Widget _buildEmptyState(BuildContext context) {
     final theme = Theme.of(context);
     return Center(
       child: Padding(
@@ -61,6 +94,7 @@ class _RestaurantListScreenState extends State<RestaurantListScreen> {
   }
 
   Widget _buildRestaurantList(
+    BuildContext context,
     List<Restaurant> restaurants,
     RestaurantProvider provider,
   ) {
@@ -73,7 +107,7 @@ class _RestaurantListScreenState extends State<RestaurantListScreen> {
               physics: const AlwaysScrollableScrollPhysics(),
               child: ConstrainedBox(
                 constraints: BoxConstraints(minHeight: constraints.maxHeight),
-                child: _buildEmptyState(),
+                child: _buildEmptyState(context),
               ),
             );
           },
@@ -93,31 +127,5 @@ class _RestaurantListScreenState extends State<RestaurantListScreen> {
 
   Widget _buildErrorWidget(String message, RestaurantProvider provider) {
     return CustomErrorWidget(message: message, onRetry: () => provider.retry());
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('Restaurants'),
-        automaticallyImplyLeading: false,
-      ),
-      body: Consumer<RestaurantProvider>(
-        builder: (context, provider, child) {
-          final state = provider.state;
-
-          return switch (state) {
-            RestaurantLoading() => _buildLoadingIndicator(),
-            RestaurantSuccess(restaurants: final restaurants) =>
-              _buildRestaurantList(restaurants, provider),
-            RestaurantError(message: final message) => _buildErrorWidget(
-              message,
-              provider,
-            ),
-            RestaurantInitial() => _buildLoadingIndicator(),
-          };
-        },
-      ),
-    );
   }
 }

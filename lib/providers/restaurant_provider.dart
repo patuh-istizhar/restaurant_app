@@ -40,7 +40,9 @@ class RestaurantProvider with ChangeNotifier {
   final ApiService _apiService;
 
   RestaurantProvider({ApiService? apiService})
-    : _apiService = apiService ?? ApiService();
+    : _apiService = apiService ?? ApiService() {
+    fetchRestaurants();
+  }
 
   RestaurantState _state = RestaurantInitial();
   RestaurantState get state => _state;
@@ -72,6 +74,33 @@ class RestaurantProvider with ChangeNotifier {
       _detailState = RestaurantDetailError(e.toString());
     }
     notifyListeners();
+  }
+
+  void setFavorites(Set<String> favoriteIds) {
+    if (_state is RestaurantSuccess) {
+      final currentState = _state as RestaurantSuccess;
+      final updatedRestaurants = currentState.restaurants.map((restaurant) {
+        return restaurant.copyWith(
+          isFavorite: favoriteIds.contains(restaurant.id),
+        );
+      }).toList();
+      _state = RestaurantSuccess(updatedRestaurants);
+      notifyListeners();
+    }
+  }
+
+  void toggleFavoriteStatus(String restaurantId, bool isFavorite) {
+    if (_state is RestaurantSuccess) {
+      final currentState = _state as RestaurantSuccess;
+      final updatedRestaurants = currentState.restaurants.map((restaurant) {
+        if (restaurant.id == restaurantId) {
+          return restaurant.copyWith(isFavorite: isFavorite);
+        }
+        return restaurant;
+      }).toList();
+      _state = RestaurantSuccess(updatedRestaurants);
+      notifyListeners();
+    }
   }
 
   void retry() {

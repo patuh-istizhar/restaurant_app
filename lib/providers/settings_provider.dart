@@ -4,34 +4,27 @@ import '../utils/notification_helper.dart';
 import '../utils/preferences_helper.dart';
 
 class SettingsProvider with ChangeNotifier {
+  SettingsProvider() {
+    loadSettings();
+  }
+
   bool _isDailyReminderEnabled = false;
   bool get isDailyReminderEnabled => _isDailyReminderEnabled;
 
-  bool _isLoading = false;
-  bool get isLoading => _isLoading;
+  // Dihapus: bool get isLoading => _isLoading;
 
   Future<void> loadSettings() async {
-    _isLoading = true;
+    _isDailyReminderEnabled = await PreferencesHelper.getDailyReminderSetting();
     notifyListeners();
-
-    try {
-      _isDailyReminderEnabled =
-          await PreferencesHelper.getDailyReminderSetting();
-    } catch (e) {
-      _isDailyReminderEnabled = false;
-    } finally {
-      _isLoading = false;
-      notifyListeners();
-    }
   }
 
   Future<void> setDailyReminder(bool isEnabled) async {
-    _isLoading = true;
+    // Optimistic Update: Update UI immediately
+    _isDailyReminderEnabled = isEnabled;
     notifyListeners();
 
     try {
       await PreferencesHelper.saveDailyReminderSetting(isEnabled);
-      _isDailyReminderEnabled = isEnabled;
 
       if (isEnabled) {
         await NotificationHelper.scheduleDailyReminder();
@@ -39,10 +32,11 @@ class SettingsProvider with ChangeNotifier {
         await NotificationHelper.cancelDailyReminder();
       }
     } catch (e) {
+      // Revert on error
       _isDailyReminderEnabled = !isEnabled;
-    } finally {
-      _isLoading = false;
       notifyListeners();
+      // Optional: re-throw the error if you want to show a message in the UI
+      rethrow;
     }
   }
 }

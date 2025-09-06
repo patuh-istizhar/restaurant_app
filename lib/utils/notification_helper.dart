@@ -1,290 +1,202 @@
-import 'dart:math';
+import 'dart:developer' as developer;
+import 'dart:io' show Platform;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
-import 'package:timezone/data/latest.dart' as tz;
+import 'package:flutter_timezone/flutter_timezone.dart';
+import 'package:permission_handler/permission_handler.dart';
+import 'package:timezone/data/latest_all.dart' as tz;
 import 'package:timezone/timezone.dart' as tz;
-import 'package:workmanager/workmanager.dart';
 
+import '../data/models/restaurant.dart';
 import '../data/services/api_service.dart';
-import 'platform_utils.dart';
+
+@pragma('vm:entry-point')
+void notificationTapBackground(NotificationResponse notificationResponse) {
+  developer.log(
+    'onDidReceiveBackgroundNotificationResponse: $notificationResponse',
+    name: 'NotificationHelper',
+  );
+}
 
 class NotificationHelper {
-  static const _channelId = 'daily_reminder';
-  static const _channelName = 'Daily Reminder';
-  static const _channelDescription =
-      'Daily reminder for restaurant recommendations';
-  static const _workManagerTask = 'daily_reminder_task';
-
   static final FlutterLocalNotificationsPlugin
   _flutterLocalNotificationsPlugin = FlutterLocalNotificationsPlugin();
 
+  static const String _channelId = 'restaurant_channel';
+  static const String _channelName = 'Restaurant Recommendations';
+  static const String _channelDescription =
+      'Get daily recommendations for amazing restaurants!';
+
   static Future<void> initialize() async {
-    tz.initializeTimeZones();
+    await _configureLocalTimeZone();
 
+    // Using a default system icon to prevent crashes
     const AndroidInitializationSettings initializationSettingsAndroid =
-        AndroidInitializationSettings('@mipmap/ic_launcher');
+        AndroidInitializationSettings('@android:drawable/ic_dialog_info');
 
-    const DarwinInitializationSettings initializationSettingsIOS =
+    const DarwinInitializationSettings initializationSettingsDarwin =
         DarwinInitializationSettings();
 
     const InitializationSettings initializationSettings =
         InitializationSettings(
           android: initializationSettingsAndroid,
-          iOS: initializationSettingsIOS,
+          iOS: initializationSettingsDarwin,
         );
 
     await _flutterLocalNotificationsPlugin.initialize(
       initializationSettings,
-      onDidReceiveNotificationResponse: (NotificationResponse response) {},
+      onDidReceiveNotificationResponse: (details) {
+        developer.log(
+          'onDidReceiveNotificationResponse: $details',
+          name: 'NotificationHelper',
+        );
+      },
+      onDidReceiveBackgroundNotificationResponse: notificationTapBackground,
     );
-
-    await _requestPermissions();
-
-    if (!PlatformUtils.isWeb) {
-      await Workmanager().initialize(callbackDispatcher);
-    }
   }
 
-  static Future<void> _requestPermissions() async {
-    final AndroidFlutterLocalNotificationsPlugin? androidImplementation =
-        _flutterLocalNotificationsPlugin
-            .resolvePlatformSpecificImplementation<
-              AndroidFlutterLocalNotificationsPlugin
-            >();
-
-    if (androidImplementation != null) {
-      await androidImplementation.requestNotificationsPermission();
-      await androidImplementation.requestExactAlarmsPermission();
-    }
-
-    final IOSFlutterLocalNotificationsPlugin? iosImplementation =
-        _flutterLocalNotificationsPlugin
-            .resolvePlatformSpecificImplementation<
-              IOSFlutterLocalNotificationsPlugin
-            >();
-
-    if (iosImplementation != null) {
-      await iosImplementation.requestPermissions(
-        alert: true,
-        badge: true,
-        sound: true,
-      );
-    }
+  static Future<void> _configureLocalTimeZone() async {
+    if (kIsWeb || Platform.isLinux) return;
+    tz.initializeTimeZones();
+    final String timeZoneName = await FlutterTimezone.getLocalTimezone();
+    tz.setLocalLocation(tz.getLocation(timeZoneName));
   }
 
-  static Future<void> showDailyReminderNotification() async {
-    try {
-      final apiService = ApiService();
-      final restaurants = await apiService.getRestaurants();
-
-      if (restaurants.isNotEmpty) {
-        final random = Random();
-        final randomRestaurant =
-            restaurants[random.nextInt(restaurants.length)];
-
-        await _showNotification(
-          id: 1,
-          title: 'Waktunya Makan Siang! 🍽️',
-          body:
-              'Bagaimana kalau makan di ${randomRestaurant.name}? Rating ${randomRestaurant.rating} ⭐',
-          payload: randomRestaurant.id,
-        );
-      } else {
-        await _showNotification(
-          id: 1,
-          title: 'Waktunya Makan Siang! 🍽️',
-          body: 'Jangan lupa makan siang hari ini!',
-        );
+  static Future<bool> _requestPermissions() async {
+    if (Platform.isAndroid) {
+      final status = await Permission.notification.request();
+      if (status.isGranted) {
+        return true;
+      } else if (status.isPermanentlyDenied) {
+        await openAppSettings();
+        return false;
       }
-    } catch (e) {
-      await _showNotification(
-        id: 1,
-        title: 'Waktunya Makan Siang! 🍽️',
-        body: 'Jangan lupa makan siang hari ini!',
-      );
     }
+    return true;
   }
 
   static Future<void> scheduleDailyReminder() async {
-    if (PlatformUtils.isWeb) {
-      debugPrint('scheduleDailyReminder: skipped on web');
-      return;
-    }
+    if (!await _requestPermissions()) return;
 
-    await cancelDailyReminder();
-
-    await _scheduleWithWorkManager();
-    await _scheduleWithLocalNotifications();
-  }
-
-  static Future<void> _scheduleWithWorkManager() async {
-    if (PlatformUtils.isWeb) return;
-
-    await Workmanager().registerPeriodicTask(
-      _workManagerTask,
-      _workManagerTask,
-      frequency: const Duration(hours: 24),
-      initialDelay: _getDurationUntil11AM(),
-      constraints: Constraints(networkType: NetworkType.connected),
-    );
-  }
-
-  static Future<void> _scheduleWithLocalNotifications() async {
-    if (PlatformUtils.isWeb) return;
-
-    await _flutterLocalNotificationsPlugin.zonedSchedule(
-      1,
-      'Waktunya Makan Siang! 🍽️',
-      'Cek rekomendasi restoran favorit hari ini!',
-      _nextInstanceOf11AM(),
-      const NotificationDetails(
-        android: AndroidNotificationDetails(
-          _channelId,
-          _channelName,
-          channelDescription: _channelDescription,
-          importance: Importance.high,
-          priority: Priority.high,
-          icon: '@mipmap/ic_launcher',
-          styleInformation: BigTextStyleInformation(''),
-          actions: <AndroidNotificationAction>[
-            AndroidNotificationAction(
-              'explore_action',
-              'Jelajahi Restoran',
-              showsUserInterface: true,
-            ),
-          ],
-        ),
-        iOS: DarwinNotificationDetails(categoryIdentifier: 'reminder_category'),
-      ),
-      matchDateTimeComponents: DateTimeComponents.time,
-      androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
-    );
-  }
-
-  static Duration _getDurationUntil11AM() {
-    final now = DateTime.now();
-    var scheduledTime = DateTime(now.year, now.month, now.day, 11, 0);
-
-    if (scheduledTime.isBefore(now)) {
-      scheduledTime = scheduledTime.add(const Duration(days: 1));
-    }
-
-    return scheduledTime.difference(now);
-  }
-
-  static tz.TZDateTime _nextInstanceOf11AM() {
     final tz.TZDateTime now = tz.TZDateTime.now(tz.local);
     tz.TZDateTime scheduledDate = tz.TZDateTime(
       tz.local,
       now.year,
       now.month,
       now.day,
-      11,
+      11, // 11:00 AM
     );
 
     if (scheduledDate.isBefore(now)) {
       scheduledDate = scheduledDate.add(const Duration(days: 1));
     }
 
-    return scheduledDate;
+    final restaurant = await _getRestaurantForNotification();
+    if (restaurant == null) return;
+
+    final androidPlatformChannelSpecifics = AndroidNotificationDetails(
+      _channelId,
+      _channelName,
+      channelDescription: _channelDescription,
+      importance: Importance.max,
+      priority: Priority.high,
+      ticker: 'ticker',
+      styleInformation: BigTextStyleInformation(
+        'Rekomendasi restoran hari ini: ${restaurant.name} di ${restaurant.city}. Jangan lewatkan! '
+        'Jelajahi berbagai menu lezat dan nikmati pengalaman kuliner yang tak terlupakan.',
+        htmlFormatBigText: true,
+        contentTitle: 'Restaurant App Reminder',
+        htmlFormatContentTitle: true,
+        summaryText: 'Rekomendasi Restoran Harian',
+        htmlFormatSummaryText: true,
+      ),
+    );
+
+    final iOSPlatformChannelSpecifics = DarwinNotificationDetails();
+
+    final platformChannelSpecifics = NotificationDetails(
+      android: androidPlatformChannelSpecifics,
+      iOS: iOSPlatformChannelSpecifics,
+    );
+
+    await _flutterLocalNotificationsPlugin.zonedSchedule(
+      0,
+      'Restaurant App Reminder',
+      'Rekomendasi restoran hari ini: ${restaurant.name}',
+      scheduledDate,
+      platformChannelSpecifics,
+      androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
+      matchDateTimeComponents: DateTimeComponents.time,
+    );
+
+    developer.log(
+      'Daily reminder scheduled at $scheduledDate',
+      name: 'NotificationHelper',
+    );
   }
 
-  static Future<void> _showNotification({
-    required int id,
-    required String title,
-    required String body,
-    String? payload,
-  }) async {
-    const AndroidNotificationDetails androidPlatformChannelSpecifics =
-        AndroidNotificationDetails(
-          _channelId,
-          _channelName,
-          channelDescription: _channelDescription,
-          importance: Importance.high,
-          priority: Priority.high,
-          icon: '@mipmap/ic_launcher',
-          styleInformation: BigTextStyleInformation(''),
-          ticker: 'Restaurant Reminder',
-          actions: <AndroidNotificationAction>[
-            AndroidNotificationAction(
-              'explore_action',
-              'Jelajahi Restoran',
-              showsUserInterface: true,
-            ),
-            AndroidNotificationAction('dismiss_action', 'Nanti'),
-          ],
-        );
+  static Future<Restaurant?> _getRestaurantForNotification() async {
+    try {
+      final apiService = ApiService();
+      final restaurants = await apiService.getRestaurants();
+      if (restaurants.isNotEmpty) {
+        return (restaurants..shuffle()).first;
+      }
+    } catch (e) {
+      developer.log(
+        'Error fetching restaurant for notification: $e',
+        name: 'NotificationHelper',
+      );
+    }
+    return null;
+  }
 
-    const DarwinNotificationDetails iOSPlatformChannelSpecifics =
-        DarwinNotificationDetails(
-          categoryIdentifier: 'reminder_category',
-          sound: 'default.wav',
-        );
+  static Future<void> cancelDailyReminder() async {
+    await _flutterLocalNotificationsPlugin.cancel(0);
+    developer.log('Daily reminder cancelled', name: 'NotificationHelper');
+  }
 
-    const NotificationDetails platformChannelSpecifics = NotificationDetails(
+  static Future<void> showInstantTestNotification() async {
+    if (!await _requestPermissions()) return;
+
+    final restaurant = await _getRestaurantForNotification();
+    if (restaurant == null) return;
+
+    final androidPlatformChannelSpecifics = AndroidNotificationDetails(
+      _channelId,
+      _channelName,
+      channelDescription: _channelDescription,
+      importance: Importance.max,
+      priority: Priority.high,
+      ticker: 'ticker',
+      styleInformation: BigTextStyleInformation(
+        'Ini adalah notifikasi test dari Restaurant App. Restoran unggulan hari ini adalah ${restaurant.name} di ${restaurant.city}.',
+        htmlFormatBigText: true,
+        contentTitle: 'Test Notifikasi',
+        htmlFormatContentTitle: true,
+        summaryText: 'Test Notifikasi Instan',
+        htmlFormatSummaryText: true,
+      ),
+    );
+
+    final iOSPlatformChannelSpecifics = DarwinNotificationDetails();
+
+    final platformChannelSpecifics = NotificationDetails(
       android: androidPlatformChannelSpecifics,
       iOS: iOSPlatformChannelSpecifics,
     );
 
     await _flutterLocalNotificationsPlugin.show(
-      id,
-      title,
-      body,
+      1, // ID for test notification
+      'Test Notifikasi',
+      'Rekomendasi test: ${restaurant.name}',
       platformChannelSpecifics,
-      payload: payload,
+    );
+
+    developer.log(
+      'Instant test notification shown',
+      name: 'NotificationHelper',
     );
   }
-
-  static Future<void> cancelDailyReminder() async {
-    if (PlatformUtils.isWeb) {
-      debugPrint('cancelDailyReminder: skipped on web');
-      return;
-    }
-
-    await _flutterLocalNotificationsPlugin.cancel(1);
-    await Workmanager().cancelByUniqueName(_workManagerTask);
-  }
-
-  static Future<void> cancelAllNotifications() async {
-    if (PlatformUtils.isWeb) {
-      debugPrint('cancelAllNotifications: skipped on web');
-      return;
-    }
-
-    await _flutterLocalNotificationsPlugin.cancelAll();
-    await Workmanager().cancelAll();
-  }
-
-  static Future<void> showInstantTestNotification() async {
-    if (PlatformUtils.isWeb) {
-      debugPrint('showInstantTestNotification: skipped on web');
-      return;
-    }
-
-    await _showNotification(
-      id: 999,
-      title: 'Test Notifikasi 🔔',
-      body: 'Notifikasi pengingat harian berhasil diatur!',
-    );
-  }
-}
-
-@pragma('vm:entry-point')
-void callbackDispatcher() {
-  Workmanager().executeTask((task, inputData) async {
-    try {
-      switch (task) {
-        case 'daily_reminder_task':
-          await NotificationHelper.showDailyReminderNotification();
-          break;
-        default:
-          debugPrint('Unknown task: $task');
-      }
-      return Future.value(true);
-    } catch (e) {
-      debugPrint('WorkManager task failed: $e');
-      return Future.value(false);
-    }
-  });
 }

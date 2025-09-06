@@ -18,6 +18,121 @@ class RestaurantDetailScreen extends StatefulWidget {
   State<RestaurantDetailScreen> createState() => _RestaurantDetailScreenState();
 }
 
+class _RestaurantDetailScreenState extends State<RestaurantDetailScreen> {
+  @override
+  void initState() {
+    super.initState();
+    // Fetch the restaurant detail when the widget is initialized
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      Provider.of<RestaurantProvider>(
+        context,
+        listen: false,
+      ).fetchRestaurantDetail(widget.restaurant.id);
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      body: Consumer<RestaurantProvider>(
+        builder: (context, provider, child) {
+          final state = provider.detailState;
+
+          return switch (state) {
+            RestaurantDetailLoading() => _buildLoadingUI(
+              context,
+              widget.restaurant,
+            ),
+            RestaurantDetailSuccess(restaurant: final detailedRestaurant) =>
+              _buildSuccessUI(context, detailedRestaurant),
+            RestaurantDetailError(message: final message) => _buildErrorUI(
+              context,
+              message,
+              provider,
+              widget.restaurant,
+            ),
+            RestaurantDetailInitial() => _buildLoadingUI(
+              context,
+              widget.restaurant,
+            ),
+          };
+        },
+      ),
+    );
+  }
+
+  Widget _buildLoadingUI(BuildContext context, Restaurant restaurant) {
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(restaurant.name),
+        actions: [_buildFavoriteButton(context, restaurant)],
+      ),
+      body: const Center(child: CircularProgressIndicator()),
+    );
+  }
+
+  Widget _buildSuccessUI(
+    BuildContext context,
+    RestaurantDetail detailedRestaurant,
+  ) {
+    return CustomScrollView(
+      slivers: [
+        _RestaurantDetailAppBar(restaurant: detailedRestaurant),
+        SliverToBoxAdapter(
+          child: Padding(
+            padding: const EdgeInsets.all(16.0),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                _RestaurantInfoSection(restaurant: detailedRestaurant),
+                const SizedBox(height: 24.0),
+                _CategoriesSection(categories: detailedRestaurant.categories),
+                if (detailedRestaurant.categories.isNotEmpty)
+                  const SizedBox(height: 24.0),
+                _MenuSection(menus: detailedRestaurant.menus),
+                if (detailedRestaurant.menus.foods.isNotEmpty ||
+                    detailedRestaurant.menus.drinks.isNotEmpty)
+                  const SizedBox(height: 24.0),
+                ReviewSection(restaurant: detailedRestaurant),
+              ],
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildErrorUI(
+    BuildContext context,
+    String message,
+    RestaurantProvider provider,
+    Restaurant restaurant,
+  ) {
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(restaurant.name),
+        actions: [_buildFavoriteButton(context, restaurant)],
+      ),
+      body: CustomErrorWidget(
+        message: message,
+        onRetry: () => provider.retryDetail(restaurant.id),
+      ),
+    );
+  }
+
+  Widget _buildFavoriteButton(BuildContext context, Restaurant restaurant) {
+    final theme = Theme.of(context);
+    return Container(
+      margin: const EdgeInsets.only(right: 8.0),
+      decoration: BoxDecoration(
+        color: theme.colorScheme.surfaceContainer,
+        shape: BoxShape.circle,
+      ),
+      child: FavoriteButton(restaurant: restaurant, size: 28.0),
+    );
+  }
+}
+
 class _RestaurantDetailAppBar extends StatelessWidget {
   final RestaurantDetail restaurant;
 
@@ -321,128 +436,6 @@ class _MenuSection extends StatelessWidget {
           items: menus.drinks,
         ),
       ],
-    );
-  }
-}
-
-class _RestaurantDetailScreenState extends State<RestaurantDetailScreen> {
-  @override
-  void initState() {
-    super.initState();
-    Future.microtask(() {
-      if (mounted) {
-        try {
-          Provider.of<RestaurantProvider>(
-            context,
-            listen: false,
-          ).fetchRestaurantDetail(widget.restaurant.id);
-        } catch (_) {
-          // In tests the RestaurantProvider may not be provided; ignore.
-        }
-      }
-    });
-  }
-
-  Widget _buildFavoriteButton(BuildContext context, Restaurant restaurant) {
-    final theme = Theme.of(context);
-    return Container(
-      margin: const EdgeInsets.only(right: 8.0),
-      decoration: BoxDecoration(
-        color: theme.colorScheme.surfaceContainer,
-        shape: BoxShape.circle,
-      ),
-      child: FavoriteButton(restaurant: restaurant, size: 28.0),
-    );
-  }
-
-  Widget _buildSuccessUI(RestaurantDetail restaurant) {
-    return CustomScrollView(
-      slivers: [
-        _RestaurantDetailAppBar(restaurant: restaurant),
-        SliverToBoxAdapter(
-          child: Padding(
-            padding: const EdgeInsets.all(16.0),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                _RestaurantInfoSection(restaurant: restaurant),
-                const SizedBox(height: 24.0),
-                _CategoriesSection(categories: restaurant.categories),
-                if (restaurant.categories.isNotEmpty)
-                  const SizedBox(height: 24.0),
-                _MenuSection(menus: restaurant.menus),
-                if (restaurant.menus.foods.isNotEmpty ||
-                    restaurant.menus.drinks.isNotEmpty)
-                  const SizedBox(height: 24.0),
-                ReviewSection(restaurant: restaurant),
-              ],
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final initialRestaurantData = widget.restaurant;
-
-    return Scaffold(
-      body: Builder(
-        builder: (context) {
-          final hasProvider =
-              Provider.of<RestaurantProvider?>(context, listen: false) != null;
-
-          if (!hasProvider) {
-            return Scaffold(
-              appBar: AppBar(title: Text(initialRestaurantData.name)),
-              body: Center(child: Text(initialRestaurantData.name)),
-            );
-          }
-
-          return Consumer<RestaurantProvider>(
-            builder: (context, provider, child) {
-              final state = provider.detailState;
-
-              return switch (state) {
-                RestaurantDetailLoading() => Scaffold(
-                  appBar: AppBar(
-                    title: Text(initialRestaurantData.name),
-                    actions: [
-                      _buildFavoriteButton(context, initialRestaurantData),
-                    ],
-                  ),
-                  body: const Center(child: CircularProgressIndicator()),
-                ),
-                RestaurantDetailSuccess(restaurant: final detailedRestaurant) =>
-                  _buildSuccessUI(detailedRestaurant),
-                RestaurantDetailError(message: final message) => Scaffold(
-                  appBar: AppBar(
-                    title: Text(initialRestaurantData.name),
-                    actions: [
-                      _buildFavoriteButton(context, initialRestaurantData),
-                    ],
-                  ),
-                  body: CustomErrorWidget(
-                    message: message,
-                    onRetry: () =>
-                        provider.retryDetail(initialRestaurantData.id),
-                  ),
-                ),
-                RestaurantDetailInitial() => Scaffold(
-                  appBar: AppBar(
-                    title: Text(initialRestaurantData.name),
-                    actions: [
-                      _buildFavoriteButton(context, initialRestaurantData),
-                    ],
-                  ),
-                  body: const Center(child: CircularProgressIndicator()),
-                ),
-              };
-            },
-          );
-        },
-      ),
     );
   }
 }

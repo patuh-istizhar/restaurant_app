@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:permission_handler/permission_handler.dart';
 import 'package:provider/provider.dart';
 
 import '../providers/settings_provider.dart';
@@ -68,29 +69,73 @@ class _NotificationSettingsSection extends StatelessWidget {
               subtitle: settingsProvider.isDailyReminderEnabled
                   ? 'Aktif - 11:00 AM setiap hari'
                   : 'Nonaktif',
-              trailing: settingsProvider.isLoading
-                  ? const SizedBox(
-                      height: 20.0,
-                      width: 20.0,
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    )
-                  : Switch(
-                      value: settingsProvider.isDailyReminderEnabled,
-                      onChanged: (value) async {
-                        final messenger = ScaffoldMessenger.of(context);
-                        await settingsProvider.setDailyReminder(value);
+              trailing: Switch(
+                value: settingsProvider.isDailyReminderEnabled,
+                onChanged: (value) async {
+                  final messenger = ScaffoldMessenger.of(context);
+
+                  if (value) {
+                    final status = await Permission.notification.request();
+                    if (!context.mounted) return;
+
+                    if (status.isGranted) {
+                      try {
+                        await settingsProvider.setDailyReminder(true);
+                        if (!context.mounted) return;
+                        messenger.showSnackBar(
+                          const SnackBar(
+                            content: Text('Pengingat harian telah diaktifkan'),
+                          ),
+                        );
+                      } catch (error) {
                         if (!context.mounted) return;
                         messenger.showSnackBar(
                           SnackBar(
                             content: Text(
-                              value
-                                  ? 'Pengingat harian telah diaktifkan'
-                                  : 'Pengingat harian telah dinonaktifkan',
+                              'Gagal mengaktifkan pengingat: $error',
                             ),
+                            backgroundColor: Theme.of(
+                              context,
+                            ).colorScheme.error,
                           ),
                         );
-                      },
-                    ),
+                      }
+                    } else {
+                      messenger.showSnackBar(
+                        SnackBar(
+                          content: const Text(
+                            'Izin notifikasi ditolak. Pengingat tidak diaktifkan.',
+                          ),
+                          action: SnackBarAction(
+                            label: 'Setelan',
+                            onPressed: openAppSettings,
+                          ),
+                        ),
+                      );
+                    }
+                  } else {
+                    try {
+                      await settingsProvider.setDailyReminder(false);
+                      if (!context.mounted) return;
+                      messenger.showSnackBar(
+                        const SnackBar(
+                          content: Text('Pengingat harian telah dinonaktifkan'),
+                        ),
+                      );
+                    } catch (error) {
+                      if (!context.mounted) return;
+                      messenger.showSnackBar(
+                        SnackBar(
+                          content: Text(
+                            'Gagal menonaktifkan pengingat: $error',
+                          ),
+                          backgroundColor: Theme.of(context).colorScheme.error,
+                        ),
+                      );
+                    }
+                  }
+                },
+              ),
             );
           },
         ),
@@ -103,12 +148,11 @@ class _NotificationSettingsSection extends StatelessWidget {
                 title: 'Test Notifikasi',
                 subtitle: 'Kirim notifikasi test sekarang',
                 onTap: () async {
-                  final messenger = ScaffoldMessenger.of(context);
                   await NotificationHelper.showInstantTestNotification();
                   if (!context.mounted) return;
-                  messenger.showSnackBar(
-                    SnackBar(
-                      content: const Text('Notifikasi test telah dikirim!'),
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(
+                      content: Text('Notifikasi test telah dikirim!'),
                     ),
                   );
                 },
@@ -419,7 +463,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
             FilledButton(
               onPressed: () async {
                 Navigator.pop(dialogContext);
-                final messenger = ScaffoldMessenger.of(context);
                 final themeProvider = Provider.of<ThemeProvider>(
                   context,
                   listen: false,
@@ -432,13 +475,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 await themeProvider.setTheme(ThemeMode.light);
                 await settingsProvider.setDailyReminder(false);
 
-                if (mounted) {
-                  messenger.showSnackBar(
-                    const SnackBar(
-                      content: Text('Pengaturan telah direset ke default'),
-                    ),
-                  );
-                }
+                if (!context.mounted) return;
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(
+                    content: Text('Pengaturan telah direset ke default'),
+                  ),
+                );
               },
               child: const Text('Reset'),
             ),

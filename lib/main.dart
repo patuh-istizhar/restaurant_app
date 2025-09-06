@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import 'data/services/api_service.dart';
 import 'providers/favorites_provider.dart';
+import 'providers/navigation_provider.dart';
 import 'providers/restaurant_provider.dart';
 import 'providers/review_provider.dart';
 import 'providers/search_provider.dart';
@@ -40,6 +41,7 @@ class MyApp extends StatelessWidget {
     return MultiProvider(
       providers: [
         ChangeNotifierProvider(create: (_) => ThemeProvider()..loadTheme()),
+        ChangeNotifierProvider(create: (_) => NavigationProvider()),
         ChangeNotifierProvider(
           create: (_) => RestaurantProvider(apiService: apiService),
         ),
